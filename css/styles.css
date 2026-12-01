@@ -262,6 +262,9 @@ table.lista tbody tr:hover td{background:var(--azul-claro)}
 .campo-llave textarea,#ovTabla textarea{width:100%;padding:10px 12px;border:1px solid var(--borde);border-radius:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.75rem;background:#fbfbfd}
 ol.compromisos{margin:12px 0 14px 22px;padding:0}
 ol.compromisos li{margin-bottom:8px}
+/* Al imprimir, el margen lo da el propio documento (relleno de cada hoja): así no depende del margen que elija la impresora o el diálogo de impresión,
+   que reducía el alto útil y mandaba la firma a otra hoja. */
+@page{margin:0}
 @media print{
   /* al imprimir solo queda el área de impresión (lo demás se oculta de verdad, sin ocupar hojas) */
   body > *:not(#printArea){display:none!important}
@@ -278,7 +281,7 @@ ol.compromisos li{margin-bottom:8px}
   .print-memo.memo-compacto .firma{margin-top:40pt}
   .print-memo.memo-compacto ol.compromisos li{margin-bottom:4pt}
   .print-memo .fecha{margin-top:24pt}
-  .print-memo .firma{margin-top:70pt;text-align:center}
+  .print-memo .firma{margin-top:70pt;text-align:center;page-break-inside:avoid;break-inside:avoid}
   .print-memo .firma .linea-firma{display:inline-block;border-top:1.2pt solid #000;padding-top:6pt;min-width:280pt;font-size:10pt}
   .print-memo .firma-doble{display:flex;justify-content:space-around;gap:16pt;margin-top:2pt}
   .print-memo .firma-doble .firma{margin-top:0}
