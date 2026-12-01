@@ -101,6 +101,14 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     const txtPrint = await pg.evaluate(() => document.getElementById('printArea').innerText + document.getElementById('memosPantalla').innerText);
     ok('la ficha de antecedentes muestra el promedio de egreso de 8° básico', /Promedio de egreso de 8° básico/.test(txtPrint) && /5,8/.test(txtPrint));
     ok('los documentos contienen los datos TEST ingresados (estudiante, apoderado y suplente)', /Estudiante TEST Uno/.test(txtPrint) && /Apoderado TEST/.test(txtPrint) && /Suplente TEST/.test(txtPrint));
+    if (hayPdftotext) {
+      const fPdf = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'incosaf-imp-')), 'hojas.pdf'); fs.writeFileSync(fPdf, await pg.pdf({ format: 'Letter', printBackground: true, preferCSSPageSize: true }));
+      const nPag = +/Pages:\s+(\d+)/.exec(execFileSync('pdfinfo', [fPdf]).toString())[1];
+      ok('al imprimir, los 6 documentos del estudiante ocupan EXACTAMENTE 6 hojas (ninguna firma ni pie queda solo en otra hoja)', nPag === 6, String(nPag));
+      const tPags = Array.from({ length: nPag }, (_, i) => execFileSync('pdftotext', ['-f', String(i + 1), '-l', String(i + 1), fPdf, '-']).toString());
+      ok('cada hoja trae su firma y su pie (no hay hojas con solo la firma)', tPags.every(t => /Firma del apoderado/.test(t) && /Proceso de Matrícula 2027/.test(t)));
+    }
+    ok('el CSS de impresión fija el margen del papel en 0 (@page) para no depender del margen que elija el diálogo de impresión', /@page\s*\{\s*margin\s*:\s*0\s*\}/.test(fs.readFileSync(path.join(__dirname, '../../css/styles.css'), 'utf8')));
     ok('hay 6 hojas de impresión (3 autorizaciones + compromiso + consentimiento de datos + ficha)', (await pg.evaluate(() => document.querySelectorAll('#printArea .print-memo').length)) === 6);
     ok('el consentimiento de datos está impreso con responsable, finalidad, derechos y la firma del apoderado', await pg.evaluate(() => { const t = document.getElementById('printArea').innerText; return ['Consentimiento para el tratamiento de datos personales', 'Responsable y finalidad', 'Veracidad', 'Mis derechos', 'Firma del apoderado(a) titular'].every(x => t.includes(x)); }));
     ok('el compromiso del apoderado está en pantalla e impreso, con reuniones, uniforme, horario y reglamento', await pg.evaluate(() => { const t = document.getElementById('memosPantalla').innerText + ' ' + document.getElementById('printArea').innerText; return ['Compromiso del apoderado', 'reuniones de apoderados', 'uniforme', 'horario de ingreso', 'Reglamento Interno'].every(x => t.toLowerCase().includes(x.toLowerCase())); }));
