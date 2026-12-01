@@ -164,7 +164,7 @@ const nFilas = pg => pg.evaluate(() => document.querySelectorAll('#tbodyAdmin tr
     const [dx] = await Promise.all([pp.waitForEvent('download'), pp.click('#btnDescargarExcel')]);
     const rx = path.join(path.dirname(RUTA), 'matriculas.xlsx'); await dx.saveAs(rx);
     const hoja = XLSX.utils.sheet_to_json(XLSX.readFile(rx).Sheets['Matrículas 2027']);
-    ok('el Excel sale LEGIBLE con los datos completos (descifrados en el navegador)', hoja.length === 2 && hoja[0]['Nombre estudiante'] === 'Ana TEST Uno' && hoja[0]['RUT estudiante'].replace(/\./g, '') === rut(41000001) && hoja[0]['Correo apoderado'] === DEST && hoja[0]['Diagnóstico PIE'] === 'Diagnóstico TEST' && hoja[1]['Promedio egreso 8° básico'] === '5,87' && !hoja[0]['Promedio egreso 8° básico'], JSON.stringify(hoja[0]).slice(0, 200));
+    ok('el Excel sale LEGIBLE con los datos completos (descifrados en el navegador)', hoja.length === 2 && hoja[0]['Nombre estudiante'] === 'Ana TEST Uno' && hoja[0]['RUT estudiante'].replace(/\./g, '') === rut(41000001) && hoja[0]['Correo apoderado'] === DEST && hoja[0]['Diagnóstico PIE'] === undefined && hoja[0]['Detalle salud'] === undefined && hoja[0]['PIE'] === 'si' && hoja[1]['Promedio egreso 8° básico'] === '5,87' && !hoja[0]['Promedio egreso 8° básico'], JSON.stringify(hoja[0]).slice(0, 200));
     await pp.click('#btnCopiarTabla'); await pp.waitForTimeout(500);
     const tsv = await pp.evaluate(() => document.getElementById('textoTabla').value);
     ok('«Copiar tabla» deja el texto para pegar en Excel (si el navegador no deja copiar, se muestra para copiarlo a mano)', tsv.startsWith('Ficha\tFecha registro') && tsv.includes('Ana TEST Uno') && tsv.split('\n').length === 3 || (await pp.isVisible('#ovAviso')));

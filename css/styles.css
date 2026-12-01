@@ -252,6 +252,9 @@ table.lista tbody tr:hover td{background:var(--azul-claro)}
 .modal-privacidad{max-width:640px;max-height:88vh;display:flex;flex-direction:column}
 .privacidad-texto{overflow-y:auto;text-align:left;font-size:.9rem;line-height:1.5;margin:8px 0 14px;padding-right:6px}
 .privacidad-texto p{margin:0 0 10px}
+.nota-apoderado{display:none}
+body.modo-apoderado .nota-apoderado{display:block}
+body.modo-apoderado .solo-meson,body.editando .solo-meson{display:none!important}
 [hidden]{display:none!important}
 .aviso-cifrado{background:#eef2f8;border:1px solid #d3dbe8;border-radius:14px;padding:10px 14px;margin:0 0 14px;font-size:.88rem;line-height:1.9}
 .aviso-cifrado-alerta{color:#8a4b00;font-weight:600}
@@ -298,9 +301,9 @@ ol.compromisos li{margin-bottom:8px}
   .print-memo .encabezado-ficha img{width:24pt;height:24pt;object-fit:contain;flex-shrink:0}
   .print-memo .encabezado-ficha .colegio{font-size:8.5pt}
   .print-memo .ficha-h2{margin:2pt 0 5pt;font-size:12pt}
-  .print-memo.ficha-print{min-height:0;line-height:1.22;padding-top:1.2cm}
+  .print-memo.ficha-print{min-height:0;line-height:1.18;padding-top:.8cm}
   .print-memo.ficha-print .ficha-datos{gap:0 14pt}
-  .print-memo.ficha-print .ficha-subtitulo{margin:6pt 0 1pt}
+  .print-memo.ficha-print .ficha-subtitulo{margin:4pt 0 1pt}
   .print-memo.ficha-print .firma-doble{margin-top:12pt}
   .print-memo.ficha-print .firma{margin-top:22pt}
   .print-memo.ficha-print .firma-doble .firma{margin-top:0}

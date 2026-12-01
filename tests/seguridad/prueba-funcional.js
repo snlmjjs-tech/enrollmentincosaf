@@ -100,13 +100,14 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     ok('con todo completo y un RUT válido, genera los documentos (sin pantalla de resumen: es un solo estudiante)', (await pant(pg)) === 'scr-memos', await pant(pg));
     const txtPrint = await pg.evaluate(() => document.getElementById('printArea').innerText + document.getElementById('memosPantalla').innerText);
     ok('la ficha de antecedentes muestra el promedio de egreso de 8° básico', /Promedio de egreso de 8° básico/.test(txtPrint) && /5,8/.test(txtPrint));
+    ok('la ficha IMPRESA incluye el diagnóstico PIE y el detalle de salud escritos en el mesón', /Diagnóstico TEST/.test(txtPrint) && /Detalle salud TEST/.test(txtPrint));
     ok('los documentos contienen los datos TEST ingresados (estudiante, apoderado y suplente)', /Estudiante TEST Uno/.test(txtPrint) && /Apoderado TEST/.test(txtPrint) && /Suplente TEST/.test(txtPrint));
     if (hayPdftotext) {
       const fPdf = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'incosaf-imp-')), 'hojas.pdf'); fs.writeFileSync(fPdf, await pg.pdf({ format: 'Letter', printBackground: true, preferCSSPageSize: true }));
       const nPag = +/Pages:\s+(\d+)/.exec(execFileSync('pdfinfo', [fPdf]).toString())[1];
       ok('al imprimir, los 6 documentos del estudiante ocupan EXACTAMENTE 6 hojas (ninguna firma ni pie queda solo en otra hoja)', nPag === 6, String(nPag));
       const tPags = Array.from({ length: nPag }, (_, i) => execFileSync('pdftotext', ['-f', String(i + 1), '-l', String(i + 1), fPdf, '-']).toString());
-      ok('cada hoja trae su firma y su pie (no hay hojas con solo la firma)', tPags.every(t => /Firma del apoderado/.test(t) && /Proceso de Matrícula 2027/.test(t)));
+      ok('cada hoja trae su firma y su pie (no hay hojas con solo la firma)', tPags.every(t => /Firma del apoderado/.test(t) && /Proceso de Matrícula 2027/.test(t)), tPags.map((t, i) => (/Firma del apoderado/.test(t) ? 'F' : '-') + (/Proceso de Matrícula 2027/.test(t) ? 'P' : '-')).join(' '));
     }
     ok('el CSS de impresión fija el margen del papel en 0 (@page) para no depender del margen que elija el diálogo de impresión', /@page\s*\{\s*margin\s*:\s*0\s*\}/.test(fs.readFileSync(path.join(__dirname, '../../css/styles.css'), 'utf8')));
     ok('hay 6 hojas de impresión (3 autorizaciones + compromiso + consentimiento de datos + ficha)', (await pg.evaluate(() => document.querySelectorAll('#printArea .print-memo').length)) === 6);

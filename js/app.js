@@ -166,6 +166,7 @@ document.getElementById("e_nombre").addEventListener("blur", () => buscarEnNomin
 const MODO_APODERADO = new URLSearchParams(location.search).has("apoderado");
 if (MODO_APODERADO){
   document.addEventListener("DOMContentLoaded", ()=>{
+    document.body.classList.add("modo-apoderado");          // el apoderado solo marca Sí/No en PIE y salud; el detalle lo escribe el funcionario
     document.querySelector(".pre-row").style.display = "none";
     document.querySelector(".admin-link").style.display = "none";
     document.getElementById("btnSalir").style.display = "none";
@@ -346,6 +347,7 @@ function verPrivacidad(){ abrir("ovPrivacidad"); }
 
 // Títulos «Estudiante N», contador, botón de añadir y texto del botón de envío
 function actualizarEtiquetas(){
+  document.body.classList.toggle("editando", !!editandoKey);
   actualizarConsentimientoSensible();
   const ns = bloques();
   ns.forEach((n, i) => {
@@ -394,6 +396,9 @@ function parsePromedio(txt){
   if (n < 1 || n > 7) return { malo: true };
   return { valor: t.replace(".", ",") };
 }
+// El diagnóstico del PIE y el detalle de salud se escriben en el mesón y se IMPRIMEN en la ficha, pero NO se guardan en el sistema
+// (ni siquiera cifrados): en la base solo queda si pertenece al PIE y si tiene un problema de salud (Sí/No).
+function sinDetalleSensible(f){ return { ...f, estudiante: { ...f.estudiante, pieDiagnostico: "", saludDetalle: "" } }; }
 function rutValido(r){
   r = limpiarRut(r);
   if (r.length<7) return false;
@@ -474,11 +479,12 @@ function validarEstudiante(n){
     chk("repCurso", "Curso que repitió", !v("repCurso"));
     chk("repAnio", "Año en que repitió", !v("repAnio"));
   }
+  const pideDetalle = !MODO_APODERADO && !editandoKey;     // el detalle se escribe en el mesón para imprimirlo; en la pre-matrícula y al editar no se pide
   if (radio("pie") === "si"){
-    chk("pieDiag", "Diagnóstico PIE", !v("pieDiag"));
+    if (pideDetalle) chk("pieDiag", "Diagnóstico PIE", !v("pieDiag"));
     grupo(gname(n, "pieDoc"), "Documentación PIE");
   }
-  if (radio("salud") === "si") chk("saludDet", "Problema de salud", !v("saludDet"));
+  if (radio("salud") === "si" && pideDetalle) chk("saludDet", "Problema de salud", !v("saludDet"));
   return malos;
 }
 
@@ -628,7 +634,7 @@ document.getElementById("ficha").addEventListener("submit", async e=>{
     const datos = recolectarDatos();
     boton.disabled = true; boton.textContent = "Guardando…";
     try{
-      const ficha = { ...editandoOriginal, ...datos };
+      const ficha = sinDetalleSensible({ ...editandoOriginal, ...datos });
       if (editandoCifrada || cifradoActivo()){
         // matrícula cifrada (o que pasa a estarlo): se vuelve a cifrar con la llave pública; la base no ve el contenido
         const cifrado = await Cifrado.cifrarFicha(ficha, window.LLAVE_PUBLICA_COLEGIO, "matricula:" + editandoKey);
@@ -892,7 +898,7 @@ const CONSENTIMIENTO_PUNTOS = [
   { t:"Seguridad y conservación.", d:"Los datos se resguardan con medidas de seguridad técnicas y organizativas" + (cifradoActivo() ? " (las matrículas se guardan cifradas)" : "") + " y se conservarán mientras el estudiante esté matriculado y durante los plazos que exija la normativa." },
   { t:"Mis derechos.", d:`Puedo solicitar acceso, rectificación, supresión u oposición al tratamiento de los datos, en los casos que la ley lo permite, escribiendo a ${CONTACTO_COLEGIO.correo} o en ${CONTACTO_COLEGIO.direccion}.` }
 ];
-const TEXTO_SENSIBLES = "Datos de salud y apoyo educativo. Autorizo expresamente el tratamiento de los datos de salud y/o diagnóstico del estudiante informados en la ficha, con la única finalidad de brindar apoyo educativo y resguardar su bienestar.";
+const TEXTO_SENSIBLES = "Datos de salud y apoyo educativo. Autorizo expresamente el tratamiento de los datos de salud y/o diagnóstico del estudiante informados en la ficha, con la única finalidad de brindar apoyo educativo y resguardar su bienestar. El diagnóstico o detalle se imprime en la ficha y no se guarda en este sistema.";
 const TEXTO_CIERRE_CONSENTIMIENTO = "Declaro haber leído y comprendido este documento y el Aviso de privacidad del establecimiento, y lo firmo de manera voluntaria.";
 function tieneDatosSensibles(f){ return f.estudiante.pie === "si" || f.estudiante.salud === "si"; }
 function textoIntroConsentimiento(f){
@@ -957,6 +963,13 @@ function fichaAntecedentesInterior(f){
         ${cursoOProcedencia}
       </div>
       <div class="ficha-foto">Foto carnet</div>
+    </div>
+    <h3 class="ficha-subtitulo">Salud e integración</h3>
+    <div class="ficha-datos">
+      ${filaDato("Programa de Integración (PIE)", E.pie==="si" ? "Sí" : E.pie==="no" ? "No" : "")}
+      ${E.pie==="si" ? h`${filaDato("Documentación PIE", E.pieDocumentacion==="si" ? "Entregada" : "Pendiente de entregar")}${filaDato("Diagnóstico", E.pieDiagnostico || "No se guarda en el sistema")}` : ""}
+      ${filaDato("Problema de salud", E.salud==="si" ? "Sí" : E.salud==="no" ? "No" : "")}
+      ${E.salud==="si" ? filaDato("Detalle de salud", E.saludDetalle || "No se guarda en el sistema") : ""}
     </div>
     <h3 class="ficha-subtitulo">Apoderado titular</h3>
     <div class="ficha-datos">
@@ -1214,9 +1227,10 @@ async function finalizarMatricula(){
   try{
     // Todas las matrículas o ninguna; con el mismo id de solicitud un reintento devuelve lo ya guardado
     const cifrar = cifradoActivo();
+    const aGuardar = fichasActuales.map(sinDetalleSensible);          // el diagnóstico/detalle de salud ya salió impreso; no se guarda
     const guardado = cifrar
-      ? await rpc("guardar_solicitud_cifrada", { p_clave: tokenInterno, p_solicitud: solicitudActual.id, p_matriculas: await matriculasCifradas(solicitudActual, fichasActuales), p_paquete: paqueteCorreo(fichasActuales) })
-      : await rpc("guardar_solicitud", { p_clave: tokenInterno, p_solicitud: solicitudActual.id, p_fichas: fichasActuales });
+      ? await rpc("guardar_solicitud_cifrada", { p_clave: tokenInterno, p_solicitud: solicitudActual.id, p_matriculas: await matriculasCifradas(solicitudActual, aGuardar), p_paquete: paqueteCorreo(fichasActuales) })
+      : await rpc("guardar_solicitud", { p_clave: tokenInterno, p_solicitud: solicitudActual.id, p_fichas: aGuardar });
     solicitudActual.guardada = true;
     solicitudGuardada = { id: solicitudActual.id, fichas: fichasActuales.slice(), cifrada: cifrar };
 
@@ -1658,8 +1672,8 @@ function filasParaExcel(lista){
     "Celular estudiante": r.estudiante.celular, "Correo estudiante": r.estudiante.correo,
     "Colegio procedencia": r.estudiante.procedencia, "Promedio egreso 8° básico": r.estudiante.promedio8 || "", "Curso 2027": r.estudiante.cursoMatricula || r.estudiante.cursoAnterior || "",
     "Repitencia": r.estudiante.repitencia, "Curso repetido": r.estudiante.repCurso, "Año repetido": r.estudiante.repAnio,
-    "PIE": r.estudiante.pie, "Diagnóstico PIE": r.estudiante.pieDiagnostico, "Documentación PIE": r.estudiante.pieDocumentacion,
-    "Problema de salud": r.estudiante.salud, "Detalle salud": r.estudiante.saludDetalle,
+    "PIE": r.estudiante.pie, "Documentación PIE": r.estudiante.pieDocumentacion,
+    "Problema de salud": r.estudiante.salud,
     "Observaciones": r.estudiante.observaciones,
     "Apoderado titular": r.apoderado.nombre, "RUT apoderado": r.apoderado.rut,
     "Edad apoderado": r.apoderado.edad, "Dirección apoderado": r.apoderado.direccion,
