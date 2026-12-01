@@ -53,3 +53,11 @@ leerlos hace falta la **llave del colegio**, que está en un archivo protegido c
 - `prototipo-cifrado/`: la herramienta para crear la llave del colegio y las copias por persona (y una demostración). `herramientas/armar-prototipo-cifrado.js`
   la arma como **un solo archivo** que se abre con doble clic.
 - Pruebas: `tests/seguridad/prueba-cifrado-sql.js`, `prueba-cifrado-navegador.js`, `prueba-prototipo-cifrado.js`.
+
+
+## Diagnóstico del PIE y detalle de salud: se imprimen, no se guardan
+
+- El apoderado, en la pre-matrícula, solo marca **Sí/No** en PIE y en problema de salud. El diagnóstico o detalle lo escribe el funcionario en el mesón.
+- Ese texto **sale impreso en la ficha** del establecimiento, pero la página lo quita antes de guardar (ni siquiera cifrado) y la migración `supabase/migraciones/005_sin_detalle_sensible.sql` hace que la base lo vacíe aunque llegara escrito (triggers en `matriculas` y `prematriculas`).
+- En la base y en el Excel solo queda: PIE Sí/No, documentación PIE Sí/No y problema de salud Sí/No. Al reimprimir desde el panel la ficha dice «No se guarda en el sistema».
+- Orden de ejecución en Supabase: `schema.sql`, 002, 003, 004 y **005**; luego publicar la página.
