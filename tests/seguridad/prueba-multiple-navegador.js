@@ -75,6 +75,7 @@ async function llenarEst(pg, n, o) {
   await f('comuna', 'Comuna TEST'); await f('nacionalidad', 'Chilena'); await f('cel', '+56 9 0000 0000');
   if (o.tipo === 'nuevo') { await f('procedencia', 'Colegio TEST'); if (o.curso) await pg.selectOption(idE(n, 'cursoNuevo'), o.curso); }
   else { await pg.selectOption(idE(n, 'cursoAnt'), o.curso || '2° Medio'); await f('letraAnt', o.letra || 'a'); }
+  if (/^[34]° Medio$/.test(o.curso || '')) await pg.selectOption(idE(n, 'especialidad'), 'Contabilidad');   // 3° y 4° Medio piden especialidad
   await radioPill(pg, `input[name=${gn(n, 'rep')}][value=no]`);
   await radioPill(pg, `input[name=${gn(n, 'pie')}][value=${o.pie || 'no'}]`);
   if (o.pie === 'si') { await f('pieDiag', 'Diagnóstico TEST'); await radioPill(pg, `input[name=${gn(n, 'pieDoc')}][value=si]`); }

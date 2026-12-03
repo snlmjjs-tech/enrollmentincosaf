@@ -222,6 +222,23 @@ function actualizarLugarTrabajo(){
   if (!trabaja) document.querySelectorAll('input[name="a_lugar"]').forEach(r => r.checked = false);
 }
 
+// Especialidad: se pide solo al matricularse en 3° o 4° Medio; en 4° Medio, si elige Administración, también la mención (Logística o Recursos Humanos)
+function cursoElegido(n){ return ($(eid(n, tipoDe(n) === "antiguo" ? "cursoAnt" : "cursoNuevo")) || { value: "" }).value; }
+function actualizarEspecialidad(n){
+  const b = $("est" + n); if (!b) return;
+  const curso = cursoElegido(n);
+  const pide = curso === "3° Medio" || curso === "4° Medio";
+  const esp = b.querySelector(".bloque-esp"), men = b.querySelector(".bloque-mencion");
+  esp.hidden = !pide;
+  if (!pide) $(eid(n, "especialidad")).value = "";
+  const pideMen = curso === "4° Medio" && $(eid(n, "especialidad")).value === "Administración";
+  men.hidden = !pideMen;
+  if (!pideMen) $(eid(n, "mencion")).value = "";
+}
+document.addEventListener("change", e => {
+  const m = /^e(\d*)_(cursoNuevo|cursoAnt|especialidad)$/.exec(e.target.id || "");
+  if (m) actualizarEspecialidad(m[1] ? +m[1] : 1);
+});
 function toggleSub(grupo){
   const val = document.querySelector(`input[name="${grupo}"]:checked`)?.value;
   document.getElementById("sub_"+grupo).classList.toggle("show", val==="si");
@@ -233,6 +250,7 @@ function aplicarTipo(n, tipo){
   const b = $("est" + n);
   b.querySelectorAll(".solo-nuevo").forEach(x => x.style.display = tipo === "nuevo" ? "" : "none");
   b.querySelectorAll(".solo-antiguo").forEach(x => x.style.display = tipo === "antiguo" ? "" : "none");
+  actualizarEspecialidad(n);
   if (n === 1){
     tipoEstudiante = tipo || tipoEstudiante;
     $("tipoLabel").textContent = tipo === "nuevo" ? "Estudiante nuevo" : tipo === "antiguo" ? "Estudiante antiguo" : "";
@@ -281,6 +299,7 @@ function crearBloqueEstudiante(n){
   });
   c.querySelectorAll(".bad").forEach(x => x.classList.remove("bad"));
   c.querySelectorAll(".subfields").forEach(x => x.classList.remove("show"));
+  c.querySelectorAll(".bloque-esp,.bloque-mencion").forEach(x => { x.hidden = true; });
   c.querySelectorAll(".hint").forEach(x => { if (/nomina_hint$/.test(x.id)) { x.textContent = ""; x.classList.remove("err"); } });
   // encabezado propio con el botón «Quitar»
   const leyenda = c.querySelector("legend");
@@ -470,6 +489,9 @@ function validarEstudiante(n){
     chk("cursoAnt", "Curso", !v("cursoAnt"));
     chk("letraAnt", "Letra del curso", !v("letraAnt"));
   }
+  const cursoSel = cursoElegido(n);
+  if (cursoSel === "3° Medio" || cursoSel === "4° Medio") chk("especialidad", "Especialidad", !v("especialidad"));
+  if (cursoSel === "4° Medio" && v("especialidad") === "Administración") chk("mencion", "Mención de Administración", !v("mencion"));
   // Radios obligatorios
   grupo(gname(n, "rep"), "¿Ha repetido algún curso?");
   grupo(gname(n, "pie"), "PIE");
@@ -562,6 +584,7 @@ function leerEstudiante(n){
       procedencia: tipo==="nuevo" ? v("procedencia") : "",
       promedio8: tipo==="nuevo" ? (parsePromedio(v("prom8")).valor || "") : "",
       cursoMatricula: tipo==="antiguo" ? (v("cursoAnt")+" "+v("letraAnt").toUpperCase()) : v("cursoNuevo"),
+      especialidad: v("especialidad"), mencion: v("mencion"),
       repitencia: radio("rep"), repCurso: v("repCurso"), repAnio: v("repAnio"),
       pie: radio("pie"), pieDiagnostico: v("pieDiag"), pieDocumentacion: radio("pieDoc"),
       salud: radio("salud"), saludDetalle: v("saludDet"),
@@ -712,7 +735,7 @@ function mostrarResumen(sol){
       el("h3", {}, el("span", { texto: `Estudiante ${i + 1}` }), document.createTextNode(E.nombre)),
       filaResumen("RUT", E.rut),
       el("div", { class: "resumen-fila" }, el("b", { texto: "Condición:" }), el("span", { class: "pill " + x.tipo, texto: x.tipo })),
-      filaResumen("Curso 2027", E.cursoMatricula || "No indicado"),
+      filaResumen("Curso 2027", (E.cursoMatricula || "No indicado") + (E.especialidad ? " — " + E.especialidad + (E.mencion ? " (" + E.mencion + ")" : "") : "")),
       x.tipo === "nuevo" ? filaResumen("Colegio de procedencia", E.procedencia) : "",
       x.tipo === "nuevo" && E.promedio8 ? filaResumen("Promedio de egreso de 8°", E.promedio8) : "",
       filaResumen("Parentesco con este estudiante", F.apoderado.parentesco),
@@ -800,6 +823,7 @@ function llenarEstudiante(n, x){
     const letra = partes.length>2 ? partes.pop() : "";
     set("cursoAnt", partes.join(" ")); set("letraAnt", letra);
   }
+  actualizarEspecialidad(n); set("especialidad", E.especialidad || ""); actualizarEspecialidad(n); set("mencion", E.mencion || "");
   const g = gname;
   setRadio(g(n,"rep"), E.repitencia); toggleSub(g(n,"rep")); set("repCurso", E.repCurso); set("repAnio", E.repAnio);
   setRadio(g(n,"pie"), E.pie); toggleSub(g(n,"pie")); set("pieDiag", E.pieDiagnostico); setRadio(g(n,"pieDoc"), E.pieDocumentacion);
@@ -942,9 +966,10 @@ function calcularEdad(fechaNacimiento){
 
 function fichaAntecedentesInterior(f){
   const E = f.estudiante, A = f.apoderado, S = f.suplente;
+  const filaEsp = E.especialidad ? h`${filaDato("Especialidad", E.especialidad)}${E.mencion ? filaDato("Mención", E.mencion) : ""}` : "";
   const cursoOProcedencia = f.tipo==="antiguo"
-    ? filaDato("Curso 2027", E.cursoMatricula || E.cursoAnterior || "—")
-    : h`${filaDato("Colegio de procedencia", E.procedencia)}${E.promedio8 ? filaDato("Promedio de egreso de 8° básico", E.promedio8) : ""}${E.cursoMatricula ? filaDato("Curso 2027", E.cursoMatricula) : ""}`;
+    ? h`${filaDato("Curso 2027", E.cursoMatricula || E.cursoAnterior || "—")}${filaEsp}`
+    : h`${filaDato("Colegio de procedencia", E.procedencia)}${E.promedio8 ? filaDato("Promedio de egreso de 8° básico", E.promedio8) : ""}${E.cursoMatricula ? filaDato("Curso 2027", E.cursoMatricula) : ""}${filaEsp}`;
   return h`
     <h2 class="ficha-h2">Ficha de Antecedentes del Estudiante</h2>
     <div class="ficha-top">
@@ -1670,7 +1695,7 @@ function filasParaExcel(lista){
     "Fecha nacimiento": r.estudiante.fnac, "Dirección": r.estudiante.direccion,
     "Comuna": r.estudiante.comuna, "Nacionalidad": r.estudiante.nacionalidad,
     "Celular estudiante": r.estudiante.celular, "Correo estudiante": r.estudiante.correo,
-    "Colegio procedencia": r.estudiante.procedencia, "Promedio egreso 8° básico": r.estudiante.promedio8 || "", "Curso 2027": r.estudiante.cursoMatricula || r.estudiante.cursoAnterior || "",
+    "Colegio procedencia": r.estudiante.procedencia, "Promedio egreso 8° básico": r.estudiante.promedio8 || "", "Curso 2027": r.estudiante.cursoMatricula || r.estudiante.cursoAnterior || "", "Especialidad": r.estudiante.especialidad || "", "Mención": r.estudiante.mencion || "",
     "Repitencia": r.estudiante.repitencia, "Curso repetido": r.estudiante.repCurso, "Año repetido": r.estudiante.repAnio,
     "PIE": r.estudiante.pie, "Documentación PIE": r.estudiante.pieDocumentacion,
     "Problema de salud": r.estudiante.salud,
@@ -1709,7 +1734,7 @@ function descargarExcelLibro(){
     const E = r.estudiante, A = r.apoderado, S = r.suplente;
     return {
       "N° Matrícula": r.folio,
-      "Curso": E.cursoMatricula || E.cursoAnterior || "",
+      "Curso": E.cursoMatricula || E.cursoAnterior || "", "Especialidad": [E.especialidad, E.mencion].filter(Boolean).join(" — "),
       "Nombre": (E.nombre||"").toUpperCase(),
       "RUN": E.rut,
       "Edad": parseInt(calcularEdad(E.fnac)) || "",
