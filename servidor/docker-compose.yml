@@ -62,3 +62,4 @@ networks:
 
 volumes:
   datos:
+    name: incosaf_matricula_datos   # volumen persistente con nombre fijo: sobrevive a reinicios, actualizaciones y a `docker compose down` (solo `down -v` lo borra)

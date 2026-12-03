@@ -17,7 +17,7 @@ Navegador ──HTTPS──▶ [proxy del SLEP] ──▶ web (nginx :8080) ─�
 | `api` | Fastify. Expone **solo** las funciones a las que el rol `anon` tiene permiso (las internas, que empiezan con `_`, jamás). Límite de tamaño (1 MB) y de uso por dirección. Ejecuta la limpieza automática cada 15 minutos. |
 | `web` | nginx. Sirve la página (ya apuntando a su propio dominio y sin permitir Supabase en la política de seguridad) y entrega `/rest/v1/` a la API. |
 
-Solo se publica el puerto del sitio (`PUERTO_WEB`, por defecto 8080). **La base de datos queda dentro de su contenedor y no se expone**: no publica ningún puerto y está en una red interna de Docker sin salida a internet, a la que solo acceden la API y el sitio. Los datos se guardan en el volumen `datos` (no se pierden al reiniciar o actualizar los contenedores; no ejecutar `docker compose down -v`, que lo borra).
+Solo se publica el puerto del sitio (`PUERTO_WEB`, por defecto 8080). **La base de datos queda dentro de su contenedor y no se expone**: no publica ningún puerto y está en una red interna de Docker sin salida a internet, a la que solo acceden la API y el sitio. Los datos se guardan en el volumen persistente `incosaf_matricula_datos` (nombre fijo) (no se pierden al reiniciar o actualizar los contenedores; no ejecutar `docker compose down -v`, que lo borra).
 
 **Dirección de la aplicación:** `https://incosaf.slepcolchagua.gob.cl` (el proxy HTTPS del SLEP, con el certificado de ese dominio, apunta al puerto del sitio).
 
