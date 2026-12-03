@@ -44,5 +44,6 @@ base 5499 "$ANTERIOR";  correr prueba-promedio-sql        node tests/seguridad/p
 base 5499 "$ANTERIOR";  correr prueba-detalle-sensible-sql node tests/seguridad/prueba-detalle-sensible-sql.js
 base 5499 "$ANTERIOR";  correr prueba-especialidad-sql node tests/seguridad/prueba-especialidad-sql.js
 base 5499 "$ANTERIOR";  correr prueba-servidor node tests/seguridad/prueba-servidor.js
+base 5499 "$ANTERIOR";  correr prueba-servidor-navegador node tests/seguridad/prueba-servidor-navegador.js
 echo; echo "=== RESUMEN (también en $RESUMEN) ==="; cat "$RESUMEN"
 ! grep -qE "[1-9][0-9]* (fallidas|pruebas fallidas)|[1-9][0-9]* fallidas" "$RESUMEN"
