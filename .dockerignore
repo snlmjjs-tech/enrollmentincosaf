@@ -1,0 +1,6 @@
+.git
+node_modules
+tests
+docs
+servidor/node_modules
+servidor/.env

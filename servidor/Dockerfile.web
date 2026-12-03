@@ -1,0 +1,19 @@
+# Sitio web (archivos estáticos) servido por nginx. Se construye con la carpeta RAÍZ del proyecto como contexto:
+#   docker build -f servidor/Dockerfile.web .
+FROM alpine:3.20 AS sitio
+WORKDIR /sitio
+COPY index.html ./
+COPY css ./css
+COPY js ./js
+COPY assets ./assets
+COPY vendor ./vendor
+# La página queda apuntando a su propio servidor (mismo dominio) en vez de a Supabase, y la política de seguridad deja de permitir Supabase
+RUN sed -i 's#^const SUPABASE_URL = ".*";#const SUPABASE_URL = location.origin;#' js/app.js \
+ && sed -i 's# https://mtlunrefaxsagfkphvvw.supabase.co##' index.html \
+ && grep -q 'const SUPABASE_URL = location.origin;' js/app.js \
+ && ! grep -rq 'supabase.co' index.html js/app.js
+
+FROM nginxinc/nginx-unprivileged:1.27-alpine
+COPY servidor/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=sitio /sitio /usr/share/nginx/html
+EXPOSE 8080
