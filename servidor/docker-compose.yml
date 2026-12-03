@@ -1,6 +1,8 @@
 # Sistema de matrícula INCOSAF: base de datos PostgreSQL + API (Node.js/Fastify) + sitio (nginx).
 # Uso: copiar .env.example a .env, completar las claves y ejecutar:  docker compose up -d --build
-# Solo se publica el puerto del sitio; la base de datos y la API no son accesibles desde fuera.
+# Dirección de la aplicación: https://incosaf.slepcolchagua.gob.cl (el proxy HTTPS del SLEP apunta al puerto del sitio).
+# La base de datos vive dentro de su contenedor (volumen «datos») y NO se expone: no publica puertos y está en una red interna
+# sin salida a internet, a la que solo acceden la API y el sitio. Solo se publica el puerto del sitio.
 name: matricula-incosaf
 services:
   db:
@@ -23,6 +25,7 @@ services:
       timeout: 5s
       retries: 10
     security_opt: ["no-new-privileges:true"]
+    networks: [interna]
 
   api:
     build: .
@@ -36,6 +39,7 @@ services:
     read_only: true
     cap_drop: ["ALL"]
     security_opt: ["no-new-privileges:true"]
+    networks: [interna]
 
   web:
     build:
@@ -49,6 +53,12 @@ services:
     tmpfs: ["/tmp"]
     cap_drop: ["ALL"]
     security_opt: ["no-new-privileges:true"]
+    networks: [interna, publica]
+
+networks:
+  interna:
+    internal: true        # sin salida a internet ni acceso desde fuera: aquí viven la base y la API
+  publica: {}
 
 volumes:
   datos:

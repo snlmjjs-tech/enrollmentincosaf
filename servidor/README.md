@@ -17,14 +17,16 @@ Navegador ──HTTPS──▶ [proxy del SLEP] ──▶ web (nginx :8080) ─�
 | `api` | Fastify. Expone **solo** las funciones a las que el rol `anon` tiene permiso (las internas, que empiezan con `_`, jamás). Límite de tamaño (1 MB) y de uso por dirección. Ejecuta la limpieza automática cada 15 minutos. |
 | `web` | nginx. Sirve la página (ya apuntando a su propio dominio y sin permitir Supabase en la política de seguridad) y entrega `/rest/v1/` a la API. |
 
-Solo se publica el puerto del sitio (`PUERTO_WEB`, por defecto 8080). La base y la API no son accesibles desde fuera.
+Solo se publica el puerto del sitio (`PUERTO_WEB`, por defecto 8080). **La base de datos queda dentro de su contenedor y no se expone**: no publica ningún puerto y está en una red interna de Docker sin salida a internet, a la que solo acceden la API y el sitio. Los datos se guardan en el volumen `datos` (no se pierden al reiniciar o actualizar los contenedores; no ejecutar `docker compose down -v`, que lo borra).
+
+**Dirección de la aplicación:** `https://incosaf.slepcolchagua.gob.cl` (el proxy HTTPS del SLEP, con el certificado de ese dominio, apunta al puerto del sitio).
 
 ## Instalación
 1. Instalar Docker y Docker Compose en el servidor y clonar este repositorio.
 2. `cd servidor && cp .env.example .env` y completar las 4 contraseñas (largas y al azar). Las claves de ingreso (`CLAVE_ENCARGADOS`, `CLAVE_FUNCIONARIOS`) solo se usan la primera vez; se guardan como hash. Después se pueden borrar del `.env`.
 3. `docker compose up -d --build`
 4. Comprobar: `curl http://localhost:8080/salud` → `{"estado":"ok"}` y abrir `http://localhost:8080/`.
-5. Poner delante el proxy HTTPS del colegio/SLEP (certificado y dominio, por ejemplo dentro de slepcolchagua.gob.cl) apuntando al puerto del sitio. El proxy debe agregar `X-Forwarded-For` (así se registra la dirección real para el límite de intentos).
+5. Poner delante el proxy HTTPS del colegio/SLEP (certificado de `incosaf.slepcolchagua.gob.cl`) apuntando al puerto del sitio. El proxy debe agregar `X-Forwarded-For` (así se registra la dirección real para el límite de intentos).
 6. Activar la llave de cifrado: `js/llave-publica.js` (ver `docs/cifrado/`). La llave privada **nunca** va en el servidor.
 
 ## Operación
