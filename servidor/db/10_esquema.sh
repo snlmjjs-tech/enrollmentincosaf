@@ -1,0 +1,9 @@
+#!/bin/sh
+# Instala el esquema y las migraciones, en orden, desde la carpeta supabase/ del proyecto (montada en /supabase).
+set -e
+for f in schema.sql migraciones/002_matricula_multiple.sql migraciones/003_cifrado.sql migraciones/004_promedio_egreso_8vo.sql migraciones/005_sin_detalle_sensible.sql migraciones/006_especialidad.sql; do
+  echo "Aplicando $f"
+  psql -v ON_ERROR_STOP=1 -q --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -f "/supabase/$f"
+done
+# La limpieza automática (pre-matrículas vencidas, sesiones) la ejecuta el servidor cada 15 minutos con el usuario «api»
+psql -v ON_ERROR_STOP=1 -q --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c "grant execute on function public.limpiar_vencidos_horas() to api"

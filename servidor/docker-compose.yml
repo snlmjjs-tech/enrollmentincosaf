@@ -1,0 +1,65 @@
+# Sistema de matrícula INCOSAF: base de datos PostgreSQL + API (Node.js/Fastify) + sitio (nginx).
+# Uso: copiar .env.example a .env, completar las claves y ejecutar:  docker compose up -d --build
+# Dirección de la aplicación: https://incosaf.slepcolchagua.gob.cl (el proxy HTTPS del SLEP apunta al puerto del sitio).
+# La base de datos vive dentro de su contenedor (volumen «datos») y NO se expone: no publica puertos y está en una red interna
+# sin salida a internet, a la que solo acceden la API y el sitio. Solo se publica el puerto del sitio.
+name: matricula-incosaf
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: matricula
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?define API_DB_PASSWORD en .env}
+      CLAVE_ENCARGADOS: ${CLAVE_ENCARGADOS:?define CLAVE_ENCARGADOS en .env}
+      CLAVE_FUNCIONARIOS: ${CLAVE_FUNCIONARIOS:?define CLAVE_FUNCIONARIOS en .env}
+    volumes:
+      - datos:/var/lib/postgresql/data
+      - ../supabase:/supabase:ro
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d matricula"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    security_opt: ["no-new-privileges:true"]
+    networks: [interna]
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://api:${API_DB_PASSWORD}@db:5432/matricula
+      TRUST_PROXY: "true"
+      PORT: "3000"
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    networks: [interna]
+
+  web:
+    build:
+      context: ..
+      dockerfile: servidor/Dockerfile.web
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "${PUERTO_WEB:-8080}:8080"
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    networks: [interna, publica]
+
+networks:
+  interna:
+    internal: true        # sin salida a internet ni acceso desde fuera: aquí viven la base y la API
+  publica: {}
+
+volumes:
+  datos:
+    name: incosaf_matricula_datos   # volumen persistente con nombre fijo: sobrevive a reinicios, actualizaciones y a `docker compose down` (solo `down -v` lo borra)

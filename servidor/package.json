@@ -1,0 +1,11 @@
+{
+  "name": "incosaf-matricula-servidor",
+  "version": "1.0.0",
+  "description": "API del sistema de matrícula INCOSAF: expone las funciones de PostgreSQL con la misma interfaz que usa la página (POST /rest/v1/rpc/<función>).",
+  "private": true,
+  "license": "UNLICENSED",
+  "main": "src/index.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node src/index.js" },
+  "dependencies": { "fastify": "^5.2.0", "pg": "^8.13.0" }
+}
