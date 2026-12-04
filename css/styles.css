@@ -310,3 +310,7 @@ ol.compromisos li{margin-bottom:8px}
   .print-memo.ficha-print .firma{margin-top:22pt}
   .print-memo.ficha-print .firma-doble .firma{margin-top:0}
 }
+
+/* Casilla "tiene nombre social": alineada con el texto */
+.field .consent-check{align-items:center;gap:10px;font-size:.92rem;font-weight:600;margin:0}
+.field .consent-check input{width:20px;height:20px;margin:0;flex:none}
