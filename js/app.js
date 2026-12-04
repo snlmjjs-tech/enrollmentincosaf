@@ -239,6 +239,17 @@ document.addEventListener("change", e => {
   const m = /^e(\d*)_(cursoNuevo|cursoAnt|especialidad)$/.exec(e.target.id || "");
   if (m) actualizarEspecialidad(m[1] ? +m[1] : 1);
 });
+// Nombre social: al marcar la casilla se muestra el cuadro para escribirlo
+function actualizarNombreSocial(n){
+  const b = $("est" + n); if (!b) return;
+  const si = $(eid(n, "tieneSocial")).checked;
+  b.querySelector(".bloque-social").hidden = !si;
+  if (!si) $(eid(n, "nombreSocial")).value = "";
+}
+document.addEventListener("change", e => {
+  const m = /^e(\d*)_tieneSocial$/.exec(e.target.id || "");
+  if (m) actualizarNombreSocial(m[1] ? +m[1] : 1);
+});
 function toggleSub(grupo){
   const val = document.querySelector(`input[name="${grupo}"]:checked`)?.value;
   document.getElementById("sub_"+grupo).classList.toggle("show", val==="si");
@@ -299,7 +310,7 @@ function crearBloqueEstudiante(n){
   });
   c.querySelectorAll(".bad").forEach(x => x.classList.remove("bad"));
   c.querySelectorAll(".subfields").forEach(x => x.classList.remove("show"));
-  c.querySelectorAll(".bloque-esp,.bloque-mencion").forEach(x => { x.hidden = true; });
+  c.querySelectorAll(".bloque-esp,.bloque-mencion,.bloque-social").forEach(x => { x.hidden = true; });
   c.querySelectorAll(".hint").forEach(x => { if (/nomina_hint$/.test(x.id)) { x.textContent = ""; x.classList.remove("err"); } });
   // encabezado propio con el botón «Quitar»
   const leyenda = c.querySelector("legend");
@@ -476,6 +487,7 @@ function validarEstudiante(n){
   const tipo = tipoDe(n);
   grupo(`tipo_${n}`, "Condición (nuevo o antiguo)");
   chk("nombre", "Nombre", !v("nombre"));
+  if ($(eid(n, "tieneSocial")).checked) chk("nombreSocial", "Nombre social", !v("nombreSocial"));
   chk("rut", "RUT", !rutValido(v("rut")));
   chk("fnac", "Fecha de nacimiento", !v("fnac"));
   chk("dir", "Dirección", !v("dir"));
@@ -578,7 +590,7 @@ function leerEstudiante(n){
   return {
     tipo,
     estudiante: {
-      nombre: v("nombre"), rut: v("rut"), fnac: v("fnac"), direccion: v("dir"),
+      nombre: v("nombre"), nombreSocial: $(eid(n, "tieneSocial")).checked ? v("nombreSocial") : "", rut: v("rut"), fnac: v("fnac"), direccion: v("dir"),
       comuna: v("comuna"), nacionalidad: v("nacionalidad"),
       celular: v("cel"), correo: v("mail"),
       procedencia: tipo==="nuevo" ? v("procedencia") : "",
@@ -813,7 +825,7 @@ function llenarEstudiante(n, x){
   const E = x.estudiante || {};
   const set = (c, val) => { $(eid(n, c)).value = val || ""; };
   fijarTipo(n, x.tipo);
-  set("nombre", E.nombre); set("rut", E.rut); set("fnac", E.fnac); set("dir", E.direccion);
+  set("nombre", E.nombre); $(eid(n, "tieneSocial")).checked = !!E.nombreSocial; actualizarNombreSocial(n); set("nombreSocial", E.nombreSocial); set("rut", E.rut); set("fnac", E.fnac); set("dir", E.direccion);
   set("comuna", E.comuna); set("nacionalidad", E.nacionalidad);
   set("cel", E.celular); set("mail", E.correo); set("obs", E.observaciones);
   if (x.tipo === "nuevo"){ set("procedencia", E.procedencia); set("prom8", E.promedio8); set("cursoNuevo", E.cursoMatricula); }
@@ -976,6 +988,7 @@ function fichaAntecedentesInterior(f){
       <div class="ficha-datos">
         ${filaDato("Fecha de matrícula", f.fechaRegistro)}
         ${filaDato("Nombre del estudiante", E.nombre)}
+        ${E.nombreSocial ? filaDato("Nombre social", E.nombreSocial) : ""}
         ${filaDato("RUT", E.rut)}
         ${filaDato("Fecha de nacimiento", E.fnac)}
         ${filaDato("Edad", calcularEdad(E.fnac))}
@@ -1691,7 +1704,7 @@ function filasParaExcel(lista){
   return lista.map(r=>({
     "Ficha": r.folio, "Fecha registro": r.fechaRegistro,
     "Tipo estudiante": r.tipo==="nuevo"?"Nuevo":"Antiguo",
-    "Nombre estudiante": r.estudiante.nombre, "RUT estudiante": r.estudiante.rut,
+    "Nombre estudiante": r.estudiante.nombre, "Nombre social": r.estudiante.nombreSocial || "", "RUT estudiante": r.estudiante.rut,
     "Fecha nacimiento": r.estudiante.fnac, "Dirección": r.estudiante.direccion,
     "Comuna": r.estudiante.comuna, "Nacionalidad": r.estudiante.nacionalidad,
     "Celular estudiante": r.estudiante.celular, "Correo estudiante": r.estudiante.correo,
