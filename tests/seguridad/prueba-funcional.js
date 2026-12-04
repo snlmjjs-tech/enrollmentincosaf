@@ -62,7 +62,7 @@ async function llenar(pg, o) {
   if (o.sup) { await radio(pg, 'sup', 'si'); await set('s_nombre', 'Suplente TEST'); await set('s_rut', o.rutS); await pg.press('#s_rut', 'Tab'); await set('s_edad', '35'); await set('s_dir', 'Calle Ficticia 9 TEST'); await set('s_comuna', 'Comuna TEST'); await set('s_nacionalidad', 'Chilena'); await set('s_cel', '+56 9 0000 0002'); await pg.selectOption('#s_parentesco', { index: 1 }); }
 }
 const enviar = async pg => { await pg.click('#ficha button[type=submit]'); await pg.waitForTimeout(1000); };
-async function finalizar(pg) { await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); }); await pg.waitForTimeout(700); await pg.click('#btnFinalizar'); await pg.waitForTimeout(2500); }
+async function finalizar(pg) { await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); document.getElementById('inMatriculador').value='Ana Prueba'; confirmarMatriculador(); }); await pg.waitForTimeout(700); await pg.click('#btnFinalizar'); await pg.waitForTimeout(2500); }
 const cerrarAviso = pg => pg.evaluate(() => cerrar('ovAviso'));
 const desborde = pg => pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const hayPdftotext = (() => { try { execFileSync('pdftotext', ['-v'], { stdio: 'ignore' }); return true; } catch (e) { return false; } })();
@@ -121,6 +121,14 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     await pg.check('#consent_sensibles'); await enviar(pg);
     ok('con todo completo y un RUT válido, genera los documentos (sin pantalla de resumen: es un solo estudiante)', (await pant(pg)) === 'scr-memos', await pant(pg));
     const txtPrint = await pg.evaluate(() => document.getElementById('printArea').innerText + document.getElementById('memosPantalla').innerText);
+    await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); });
+    ok('al imprimir pide el nombre de quien matricula y sin nombre no imprime', await pg.evaluate(() => document.getElementById('ovMatriculador').classList.contains('show') || getComputedStyle(document.getElementById('ovMatriculador')).display !== 'none'));
+    await pg.evaluate(() => { document.getElementById('inMatriculador').value = ' '; confirmarMatriculador(); });
+    ok('un nombre vacío no se acepta', /Escribe el nombre/.test(await pg.evaluate(() => document.getElementById('errMatriculador').textContent)));
+    await pg.evaluate(() => { document.getElementById('inMatriculador').value = 'María Funcionaria'; confirmarMatriculador(); });
+    await pg.evaluate(() => { cerrar('ovFirma'); });
+    const txtFirma = await pg.evaluate(() => document.getElementById('printArea').innerText);
+    ok('la ficha impresa lleva el nombre de quien realizó la matrícula con su línea de firma', /María Funcionaria/.test(txtFirma) && /Firma de quien realizó la matrícula/.test(txtFirma));
     ok('la ficha impresa muestra el nombre social', /Nombre social/.test(txtPrint) && /Alex Social/.test(txtPrint));
     ok('la ficha impresa muestra la especialidad y la mención', /Especialidad/.test(txtPrint) && /Administración/.test(txtPrint) && /Logística/.test(txtPrint));
     ok('la ficha de antecedentes muestra el promedio de egreso de 8° básico', /Promedio de egreso de 8° básico/.test(txtPrint) && /5,8/.test(txtPrint));

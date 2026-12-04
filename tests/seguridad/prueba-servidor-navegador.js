@@ -83,7 +83,7 @@ async function llenar(pg, o) {
   await set('a_nombre', 'Apoderado TEST'); await set('a_rut', o.rutA); await pg.press('#a_rut', 'Tab'); await set('a_edad', '40'); await set('a_dir', 'Calle Ficticia 123 TEST'); await set('a_comuna', 'Comuna TEST'); await set('a_nacionalidad', 'Chilena'); await set('a_cel', '+56 9 0000 0001'); await set('a_mail', o.mailA || '');
   await pg.selectOption('#a_parentesco', { index: 1 }); await pg.check('#consent_datos'); if (o.pie === 'si') await pg.check('#consent_sensibles'); await pg.selectOption('#a_nivel', { index: 1 }); await pg.selectOption('#a_laboral', { index: 1 });
 }
-async function finalizar(pg) { await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); }); await pg.waitForTimeout(700); await pg.click('#btnFinalizar'); await pg.waitForTimeout(2500); }
+async function finalizar(pg) { await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); document.getElementById('inMatriculador').value='Ana Prueba'; confirmarMatriculador(); }); await pg.waitForTimeout(700); await pg.click('#btnFinalizar'); await pg.waitForTimeout(2500); }
 
 (async () => {
   sec('0) Instalación (como en el contenedor de la base) y puesta en marcha de la API y del sitio');

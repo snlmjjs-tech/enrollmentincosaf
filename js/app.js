@@ -716,7 +716,7 @@ async function prepararDocumentos(sol, boton){
     const fecha = new Date().toLocaleString("es-CL");
     fichasActuales = fichasDeSolicitud(sol).map((f, i) => ({ folio: String(r.folios[i]), fechaRegistro: fecha, ...f }));
     fichaActual = fichasActuales[0];
-    yaImprimio = false;
+    yaImprimio = false; matriculadoPor = "";
     renderMemos();
     mostrar("scr-memos");
   }catch(err){
@@ -1042,7 +1042,8 @@ function fichaAntecedentesInterior(f){
     <div class="firma-doble">
       <div class="firma"><span class="linea-firma">${A.nombre} — RUT ${A.rut}<br>Firma del apoderado(a) titular</span></div>
       ${S ? h`<div class="firma"><span class="linea-firma">${S.nombre} — RUT ${S.rut}<br>Firma del apoderado(a) suplente</span></div>` : ""}
-    </div>`;
+    </div>
+    ${matriculadoPor ? h`<div class="firma-doble"><div class="firma"><span class="linea-firma">${matriculadoPor}<br>Firma de quien realizó la matrícula</span></div></div>` : ""}`;
 }
 
 // Documentos en pantalla de UN estudiante (3 autorizaciones + ficha de antecedentes)
@@ -1102,7 +1103,16 @@ function htmlFichaImpresa(f){
     </div>`;
 }
 
+// Nombre de la persona que realizó la matrícula: se pide antes de imprimir y sale en la ficha (no se guarda en la base)
+let matriculadoPor = "";
 function imprimirMemos(){
+  if (!matriculadoPor){
+    document.getElementById("inMatriculador").value = "";
+    document.getElementById("errMatriculador").textContent = "";
+    abrir("ovMatriculador");
+    setTimeout(()=>document.getElementById("inMatriculador").focus(), 100);
+    return;
+  }
   renderMemos();
   window.print();
   yaImprimio = true;
@@ -1258,6 +1268,14 @@ async function enviarCorreoSolicitud(solicitudId, fichas, token, cifrada){
   }
 }
 
+function confirmarMatriculador(){
+  const nombre = document.getElementById("inMatriculador").value.trim().replace(/\s+/g, " ");
+  if (nombre.length < 3){ document.getElementById("errMatriculador").textContent = "Escribe el nombre de quien realizó la matrícula."; return; }
+  matriculadoPor = nombre;
+  cerrar("ovMatriculador");
+  imprimirMemos();
+}
+
 async function finalizarMatricula(){
   if (finalizando) return;                                   // doble clic
   const btn = document.getElementById("btnFinalizar");
@@ -1309,6 +1327,7 @@ function mostrarFinal(resultado, guardado){
     ? "Aviso: " + adv.map(a => `el RUT de ${etiquetaFinal(fichas, a.orden)} ya figura en la ficha ${a.folio_existente} (otra solicitud)`).join("; ") + ". Revisa que no sea un duplicado."
     : "";
   cerrar("ovFirma");
+  matriculadoPor = "";
   mostrar("scr-done");
 }
 function etiquetaFinal(fichas, orden){ const f = fichas[orden - 1]; return f ? f.estudiante.nombre : "un estudiante"; }
@@ -1899,7 +1918,7 @@ if (MODO_APODERADO){
 const ACCIONES = {
   abrirCargarCodigo, abrirContadorFolio, actualizarLugarTrabajo, aplicarFiltrosAdmin, cargarPrematricula, cerrar, cerrarAcceso,
   copiarLinkApoderado, descargarExcel, descargarExcelLibro, eliminarMatricula, finalizarMatricula, guardarContadorFolio,
-  guardarFolioFicha, imprimirMemos, iniciarFicha, limpiarFiltrosAdmin, mostrar, mostrarQR, nuevaMatricula, pedirClaveAdmin,
+  guardarFolioFicha, imprimirMemos, confirmarMatriculador, iniciarFicha, limpiarFiltrosAdmin, mostrar, mostrarQR, nuevaMatricula, pedirClaveAdmin,
   toggleSub, validarClave, volverInicio, alternarClave, verPrivacidad,
   // varios estudiantes y correo
   anadirEstudiante, cambiarTipo, pedirQuitarEstudiante, confirmarQuitarEstudiante, confirmarResumen, editarEstudianteResumen,

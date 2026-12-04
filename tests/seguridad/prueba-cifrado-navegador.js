@@ -94,7 +94,7 @@ async function llenarApoderado(pg, correo = DEST) {
 }
 const enviar = async pg => { await pg.click('#ficha button[type=submit]'); await pg.waitForTimeout(900); };
 const hojas = pg => pg.evaluate(() => document.querySelectorAll('#printArea .print-memo').length);
-async function finalizar(pg, esperaMs = 2500) { await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); }); await pg.waitForTimeout(500); await pg.click('#btnFinalizar'); await pg.waitForTimeout(esperaMs); }
+async function finalizar(pg, esperaMs = 2500) { await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); document.getElementById('inMatriculador').value='Ana Prueba'; confirmarMatriculador(); }); await pg.waitForTimeout(500); await pg.click('#btnFinalizar'); await pg.waitForTimeout(esperaMs); }
 const filasDe = async sid => (await db.admin('select folio, tipo, orden, datos from public.matriculas where solicitud_id=$1 order by orden', [sid])).rows;
 const ultimaSolicitud = async () => (await db.admin(`select id, correo_estado, correo_intentos from public.solicitudes where estado='guardada' order by creada desc limit 1`)).rows[0];
 const capturar = async (pg, nombre, completa = false) => { if (CAPTURAS) { fs.mkdirSync(CAPTURAS, { recursive: true }); await pg.screenshot({ path: path.join(CAPTURAS, nombre + '.png'), fullPage: completa }); } };
