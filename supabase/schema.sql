@@ -344,7 +344,7 @@ begin
 
   e := p->'estudiante'; a := p->'apoderado'; s := p->'suplente';
   perform public._validar_seccion('estudiante', e, array[
-    'nombre','rut','fnac','direccion','comuna','nacionalidad','celular','correo','procedencia','promedio8',
+    'nombre','nombreSocial','rut','fnac','direccion','comuna','nacionalidad','celular','correo','procedencia','promedio8',
     'cursoMatricula','especialidad','mencion','repitencia','repCurso','repAnio','pie','pieDiagnostico','pieDocumentacion',
     'salud','saludDetalle','observaciones']);
   -- Promedio de egreso de 8° básico (opcional): una nota de 1,0 a 7,0, con coma y hasta 2 decimales

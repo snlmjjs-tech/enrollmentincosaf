@@ -168,3 +168,9 @@ El servidor lo valida (`supabase/migraciones/004_promedio_egreso_8vo.sql`, que h
 - En **4° Medio**, si elige Administración, pide además la **mención**: Logística o Recursos Humanos. En 3° Medio no hay mención.
 - Aparece en la ficha impresa, en el Excel (columnas «Especialidad» y «Mención») y en el resumen. Para 1° y 2° Medio no se pide.
 - Servidor: ejecutar `supabase/migraciones/006_especialidad.sql` **antes** de publicar la página (valida que solo lleguen los valores permitidos).
+
+## Nombre social
+
+- Bajo el nombre completo del estudiante hay una casilla «El estudiante tiene nombre social». Al marcarla se despliega un cuadro (obligatorio) para escribirlo; al desmarcarla se oculta y se borra.
+- Se guarda como `nombreSocial` junto al nombre, aparece en la ficha impresa («Nombre social») y en el Excel (columna «Nombre social»).
+- Servidor: la migración `supabase/migraciones/007_nombre_social.sql` permite el campo (en la instalación con Docker se aplica sola, ver `servidor/db/10_esquema.sh`).

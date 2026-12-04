@@ -104,6 +104,13 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     await pg.selectOption('#e_especialidad', ''); 
     ok('Especialidad: 4° Medio sin especialidad no deja avanzar', JSON.stringify(await pg.evaluate(() => validarEstudiante(1))).includes('Especialidad'));
     await pg.selectOption('#e_especialidad', 'Administración'); await pg.selectOption('#e_mencion', 'Logística');
+    ok('Nombre social: el cuadro está oculto hasta marcar la casilla', !(await vis('#est1 .bloque-social')));
+    await pg.check('#e_tieneSocial');
+    ok('Nombre social: al marcar la casilla se despliega el cuadro para escribirlo', await vis('#est1 .bloque-social'));
+    ok('Nombre social: marcado y vacío no deja avanzar y se marca en rojo', JSON.stringify(await pg.evaluate(() => validarEstudiante(1))).includes('Nombre social') && await pg.evaluate(() => document.getElementById('e_nombreSocial').classList.contains('bad')));
+    await pg.fill('#e_nombreSocial', 'Alex'); await pg.uncheck('#e_tieneSocial');
+    ok('Nombre social: al desmarcar se oculta y se borra lo escrito', !(await vis('#est1 .bloque-social')) && (await pg.inputValue('#e_nombreSocial')) === '');
+    await pg.check('#e_tieneSocial'); await pg.fill('#e_nombreSocial', 'Alex Social');
     await pg.fill('#e_rut', R1); await pg.press('#e_rut', 'Tab');
     const banner = () => pg.evaluate(() => document.getElementById('bannerErr').innerText);
     ok('con PIE y salud declarados aparece la autorización expresa de datos de salud', await pg.isVisible('#consent_sens_wrap'));
@@ -114,6 +121,7 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     await pg.check('#consent_sensibles'); await enviar(pg);
     ok('con todo completo y un RUT válido, genera los documentos (sin pantalla de resumen: es un solo estudiante)', (await pant(pg)) === 'scr-memos', await pant(pg));
     const txtPrint = await pg.evaluate(() => document.getElementById('printArea').innerText + document.getElementById('memosPantalla').innerText);
+    ok('la ficha impresa muestra el nombre social', /Nombre social/.test(txtPrint) && /Alex Social/.test(txtPrint));
     ok('la ficha impresa muestra la especialidad y la mención', /Especialidad/.test(txtPrint) && /Administración/.test(txtPrint) && /Logística/.test(txtPrint));
     ok('la ficha de antecedentes muestra el promedio de egreso de 8° básico', /Promedio de egreso de 8° básico/.test(txtPrint) && /5,8/.test(txtPrint));
     ok('la ficha IMPRESA incluye el diagnóstico PIE y el detalle de salud escritos en el mesón', /Diagnóstico TEST/.test(txtPrint) && /Detalle salud TEST/.test(txtPrint));
@@ -135,6 +143,7 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     const fila = (await db.admin(`select * from public.matriculas where datos->'estudiante'->>'nombre'='Estudiante TEST Uno'`)).rows;
     ok('quedó guardada exactamente 1 matrícula TEST, con el folio mostrado y asociada a una solicitud', fila.length === 1 && String(fila[0].folio) === folioVisto && !!fila[0].solicitud_id);
     ok('el promedio de egreso de 8° (escrito 5.8) se guarda normalizado como «5,8»', fila[0].datos.estudiante.promedio8 === '5,8', JSON.stringify(fila[0].datos.estudiante.promedio8));
+    ok('el nombre social se guardó junto al nombre', fila[0].datos.estudiante.nombreSocial === 'Alex Social' && fila[0].datos.estudiante.nombre === 'Estudiante TEST Uno');
     ok('se guardaron suplente, PIE y salud', fila[0].datos.suplente && fila[0].datos.estudiante.pie === 'si' && fila[0].datos.estudiante.salud === 'si');
     ok('el correo se envió una vez (simulado) con UN certificado a la dirección .invalid de prueba', gs.enviados.length === 1 && gs.enviados[0].to === DEST && gs.enviados[0].attachments.length === 1);
     if (hayPdftotext) { const t = textoPdf(gs.enviados[0].attachments[0].datos); ok('el PDF adjunto es válido y contiene el nombre TEST y el folio', /Estudiante TEST Uno/.test(t) && t.includes(folioVisto)); }

@@ -112,6 +112,14 @@
             <input type="text" id="e_nombre" autocomplete="off" list="listaNomina2026">
             <datalist id="listaNomina2026"></datalist>
           </div>
+          <div class="field" style="grid-column:1/-1;margin-top:-6px">
+            <label class="consent-check" style="margin:0"><input type="checkbox" id="e_tieneSocial"><span>El estudiante tiene <b>nombre social</b></span></label>
+          </div>
+          <div class="field bloque-social" style="grid-column:1/-1" hidden>
+            <label>Nombre social <span class="req">*</span></label>
+            <input type="text" id="e_nombreSocial" maxlength="120" autocomplete="off">
+            <div class="hint">Es el nombre con el que el estudiante se identifica y desea ser llamado en el establecimiento.</div>
+          </div>
           <div class="field">
             <label>RUT <span class="req">*</span></label>
             <input type="text" id="e_rut" placeholder="12.345.678-9" inputmode="text">
