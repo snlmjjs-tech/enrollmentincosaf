@@ -181,7 +181,7 @@ function servidorEstatico() {
     ok('el token de administrador queda solo en memoria (no en el almacenamiento del navegador)', (await pg.evaluate(() => JSON.stringify(sessionStorage) + JSON.stringify(localStorage))).indexOf(await pg.evaluate(() => tokenAdmin)) === -1);
     const filas = await pg.evaluate(() => document.querySelectorAll('#tbodyAdmin tr').length);
     ok('el panel lista las matrículas', filas >= 3, 'filas=' + filas);
-    ok('cada fila tiene sus 4 botones', (await pg.evaluate(() => document.querySelectorAll('#tbodyAdmin tr:first-child .btn-del').length)) === 4);
+    ok('cada fila tiene sus 5 botones', (await pg.evaluate(() => document.querySelectorAll('#tbodyAdmin tr:first-child .btn-del').length)) === 5);
     const d1 = pg.waitForEvent('download'); await pg.click('#btnDescargarExcel'); const dl1 = await d1;
     const f1 = await dl1.path(); const b1 = fs.readFileSync(f1);
     ok('«Descargar Excel» genera un archivo .xlsx válido', b1.slice(0, 2).toString() === 'PK' && b1.length > 2000, 'bytes=' + b1.length);

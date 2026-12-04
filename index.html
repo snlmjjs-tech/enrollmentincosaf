@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#f5f5f7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wdth,wght@75..125,400..800&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261206">
+<link rel="stylesheet" href="css/styles.css?v=20261207">
 <script src="vendor/supabase-js-2.118.0.min.js"></script>
 <script src="vendor/xlsx-0.18.5.full.min.js"></script>
 <script src="vendor/qrcode-1.0.0.js"></script>
@@ -109,18 +109,19 @@
         <div class="grid c2">
           <div class="field" style="grid-column:1/-1">
             <label>Nombres del estudiante <span class="req">*</span></label>
-            <input type="text" id="e_nombres" autocomplete="off" maxlength="80">
+            <input type="text" id="e_nombres" autocomplete="nope" maxlength="80">
             <input type="hidden" id="e_nombre">
           </div>
           <div class="field">
             <label>Apellido paterno <span class="req">*</span></label>
-            <input type="text" id="e_apPat" autocomplete="off" maxlength="60">
+            <input type="text" id="e_apPat" autocomplete="nope" maxlength="60">
           </div>
           <div class="field">
             <label>Apellido materno <span class="opt">(si corresponde)</span></label>
-            <input type="text" id="e_apMat" autocomplete="off" maxlength="60">
+            <input type="text" id="e_apMat" autocomplete="nope" maxlength="60">
           </div>
           <datalist id="listaNomina2026"></datalist>
+<datalist id="listaComunas"></datalist>
           <div class="field" style="grid-column:1/-1;margin-top:-6px">
             <label class="consent-check" style="margin:0"><input type="checkbox" id="e_tieneSocial"><span>El estudiante tiene <b>nombre social</b></span></label>
           </div>
@@ -147,7 +148,7 @@
           </div>
           <div class="field">
             <label>Comuna <span class="req">*</span></label>
-            <select id="e_comuna" class="sel-comuna"></select>
+            <input type="text" id="e_comuna" class="sel-comuna" list="listaComunas" autocomplete="nope" placeholder="Escribe o elige la comuna">
           </div>
           <div class="field">
             <label>Nacionalidad <span class="req">*</span></label>
@@ -287,16 +288,16 @@
         <div class="grid c2">
           <div class="field" style="grid-column:1/-1">
             <label>Nombres del apoderado titular <span class="req">*</span></label>
-            <input type="text" id="a_nombres" autocomplete="off" maxlength="80">
+            <input type="text" id="a_nombres" autocomplete="nope" maxlength="80">
             <input type="hidden" id="a_nombre">
           </div>
           <div class="field">
             <label>Apellido paterno <span class="req">*</span></label>
-            <input type="text" id="a_apPat" autocomplete="off" maxlength="60">
+            <input type="text" id="a_apPat" autocomplete="nope" maxlength="60">
           </div>
           <div class="field">
             <label>Apellido materno <span class="opt">(si corresponde)</span></label>
-            <input type="text" id="a_apMat" autocomplete="off" maxlength="60">
+            <input type="text" id="a_apMat" autocomplete="nope" maxlength="60">
           </div>
           <div class="field">
             <label>RUT <span class="req">*</span></label>
@@ -312,7 +313,7 @@
           </div>
           <div class="field">
             <label>Comuna <span class="req">*</span></label>
-            <select id="a_comuna" class="sel-comuna"></select>
+            <input type="text" id="a_comuna" class="sel-comuna" list="listaComunas" autocomplete="nope" placeholder="Escribe o elige la comuna">
           </div>
           <div class="field">
             <label>Nacionalidad <span class="req">*</span></label>
@@ -405,21 +406,21 @@
           <div class="grid c2">
             <div class="field" style="grid-column:1/-1">
             <label>Nombres del apoderado suplente <span class="req">*</span></label>
-            <input type="text" id="s_nombres" autocomplete="off" maxlength="80">
+            <input type="text" id="s_nombres" autocomplete="nope" maxlength="80">
             <input type="hidden" id="s_nombre">
           </div>
           <div class="field">
             <label>Apellido paterno <span class="req">*</span></label>
-            <input type="text" id="s_apPat" autocomplete="off" maxlength="60">
+            <input type="text" id="s_apPat" autocomplete="nope" maxlength="60">
           </div>
           <div class="field">
             <label>Apellido materno <span class="opt">(si corresponde)</span></label>
-            <input type="text" id="s_apMat" autocomplete="off" maxlength="60">
+            <input type="text" id="s_apMat" autocomplete="nope" maxlength="60">
           </div>
             <div class="field"><label>RUT <span class="req">*</span></label><input type="text" id="s_rut" placeholder="12.345.678-9"></div>
             <div class="field"><label>Edad <span class="req">*</span></label><input type="number" id="s_edad" min="18" max="120" placeholder="Ej: 40"></div>
             <div class="field" style="grid-column:1/-1"><label>Dirección <span class="req">*</span></label><input type="text" id="s_dir"></div>
-            <div class="field"><label>Comuna <span class="req">*</span></label><select id="s_comuna" class="sel-comuna"></select></div>
+            <div class="field"><label>Comuna <span class="req">*</span></label><input type="text" id="s_comuna" class="sel-comuna" list="listaComunas" autocomplete="nope" placeholder="Escribe o elige la comuna"></div>
             <div class="field"><label>Nacionalidad <span class="req">*</span></label><input type="text" id="s_nacionalidad"></div>
             <div class="field"><label>Número de celular <span class="req">*</span></label><input type="tel" id="s_cel"></div>
             <div class="field"><label>Correo electrónico <span class="opt">(opcional)</span></label><input type="email" id="s_mail"></div>
@@ -752,7 +753,7 @@
 
 <script src="js/cifrado.js?v=20261121"></script>
 <script src="js/llave-publica.js?v=20261121"></script>
-<script src="js/app.js?v=20261206"></script>
+<script src="js/app.js?v=20261207"></script>
 <script src="js/ui.js?v=20261121"></script>
 </body>
 </html>
