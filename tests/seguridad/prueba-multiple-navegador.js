@@ -5,6 +5,7 @@
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
 const { crearRpc } = require('./rpc-local');
+const ayuda = require('./ayuda-formulario');
 const { crearRpcSync } = require('./rpc-sync');
 const { crearEntorno } = require('./apps-script-simulado');
 const { exigirBaseLocal } = require('./guardia-entorno');
@@ -69,7 +70,7 @@ const cerrarAviso = pg => pg.evaluate(() => cerrar('ovAviso'));
 const idE = (n, c) => '#' + (n === 1 ? 'e_' : `e${n}_`) + c;
 const gn = (n, g) => n === 1 ? g : g + n;
 async function llenarEst(pg, n, o) {
-  const f = (c, v) => pg.fill(idE(n, c), v);
+  const f = (c, v) => c === 'nombre' ? ayuda.llenaNombre(pg, idE(n, '').replace(/_$/, ''), v) : c === 'comuna' ? ayuda.llenaComuna(pg, idE(n, c), v) : pg.fill(idE(n, c), v);
   await radioPill(pg, `input[name=tipo_${n}][value=${o.tipo}]`);
   await f('nombre', o.nombre); await f('rut', o.rut); await pg.press(idE(n, 'rut'), 'Tab'); await f('fnac', '2012-05-10'); await f('dir', 'Calle Ficticia 123 TEST');
   await f('comuna', 'Comuna TEST'); await f('nacionalidad', 'Chilena'); await f('cel', '+56 9 0000 0000');
@@ -84,8 +85,8 @@ async function llenarEst(pg, n, o) {
   if (n > 1 && o.vive) await pg.selectOption(idE(n, 'vive'), o.vive);
 }
 async function llenarApoderado(pg, correo = DEST) {
-  await pg.fill('#a_nombre', 'Apoderado TEST'); await pg.fill('#a_rut', rut(22222222)); await pg.press('#a_rut', 'Tab'); await pg.fill('#a_edad', '40');
-  await pg.fill('#a_dir', 'Calle Ficticia 123 TEST'); await pg.fill('#a_comuna', 'Comuna TEST'); await pg.fill('#a_nacionalidad', 'Chilena'); await pg.fill('#a_cel', '+56 9 0000 0001');
+  await ayuda.llenaNombre(pg, '#a', 'Apoderado TEST'); await pg.fill('#a_rut', rut(22222222)); await pg.press('#a_rut', 'Tab'); await pg.fill('#a_edad', '40');
+  await pg.fill('#a_dir', 'Calle Ficticia 123 TEST'); await ayuda.llenaComuna(pg, '#a_comuna', 'Comuna TEST'); await pg.fill('#a_nacionalidad', 'Chilena'); await pg.fill('#a_cel', '+56 9 0000 0001');
   await pg.fill('#a_mail', correo); await pg.selectOption('#a_parentesco', { index: 1 }); await pg.check('#consent_datos'); if (await pg.isVisible('#consent_sens_wrap')) await pg.check('#consent_sensibles');
 }
 const enviar = async pg => { await pg.click('#ficha button[type=submit]'); await pg.waitForTimeout(900); };
@@ -134,7 +135,7 @@ const H = [
     ok('y viceversa; la ficha 1 no cambia', await pg.isVisible('#e2_cursoAnt') && !(await pg.isVisible('#e2_procedencia')) && await pg.isChecked('input[name=tipo_1][value=antiguo]'));
 
     sec('2) Quitar una ficha: con confirmación (protección contra eliminaciones accidentales)');
-    await pg.fill('#e2_nombre', 'Dato que no debe perderse por error');
+    await ayuda.llenaNombre(pg, '#e2', 'Dato que no debe perderse por error');
     await pg.click('#est2 .est-quitar'); await pg.waitForTimeout(200);
     ok('al pulsar «Quitar» pide confirmación y nombra al estudiante', await pg.isVisible('#ovQuitarEst .modal') && /Dato que no debe perderse/.test(await pg.textContent('#nombreQuitarEst')));
     await pg.click('#ovQuitarEst .btn-ghost'); await pg.waitForTimeout(200);
@@ -160,10 +161,10 @@ const H = [
     ok('el estudiante 3 aparece con los campos que le faltan', lista.some(l => /Estudiante 3.*Nombre.*RUT.*Colegio de procedencia/.test(l)), JSON.stringify(lista));
     ok('el estudiante 1 (correcto) no aparece como error', !lista.some(l => /Estudiante 1/.test(l)));
     ok('los datos de los demás NO se borraron', (await pg.inputValue('#e_nombre')) === H[0].nombre && (await pg.inputValue('#e2_nombre')) === H[1].nombre && (await pg.inputValue('#a_nombre')) === 'Apoderado TEST');
-    ok('los campos con error se marcan en rojo (y solo los del estudiante afectado)', await pg.evaluate(() => document.getElementById('e2_rut').classList.contains('bad') && !document.getElementById('e_rut').classList.contains('bad') && document.getElementById('e3_nombre').classList.contains('bad')));
+    ok('los campos con error se marcan en rojo (y solo los del estudiante afectado)', await pg.evaluate(() => document.getElementById('e2_rut').classList.contains('bad') && !document.getElementById('e_rut').classList.contains('bad') && document.getElementById('e3_nombres').classList.contains('bad')));
     await capturar(pg, 'validacion_multiple');
     await pg.fill('#e2_rut', H[1].rut); await pg.fill('#e3_rut', H[1].rut); await pg.press('#e3_rut', 'Tab');
-    await pg.fill('#e3_nombre', 'Otro'); await pg.fill('#e3_fnac', '2012-01-01'); await pg.fill('#e3_dir', 'x'); await pg.fill('#e3_comuna', 'x'); await pg.fill('#e3_nacionalidad', 'x'); await pg.fill('#e3_cel', '1'); await pg.fill('#e3_procedencia', 'x');
+    await ayuda.llenaNombre(pg, '#e3', 'Otro'); await pg.fill('#e3_fnac', '2012-01-01'); await pg.fill('#e3_dir', 'x'); await ayuda.llenaComuna(pg, '#e3_comuna', 'x'); await pg.fill('#e3_nacionalidad', 'x'); await pg.fill('#e3_cel', '1'); await pg.fill('#e3_procedencia', 'x');
     for (const g of ['rep', 'pie', 'salud']) await radioPill(pg, `input[name=${g}3][value=no]`);
     await enviar(pg);
     ok('el mismo RUT en dos estudiantes de la solicitud se rechaza nombrando al estudiante', (await pant(pg)) === 'scr-form' && (await pg.evaluate(() => [...document.querySelectorAll('#bannerDetalle li')].map(l => l.textContent).join('|'))).includes('RUT está repetido'));
@@ -366,12 +367,12 @@ const H = [
     gs = crearEntorno({ codigo: CODIGO, props: PROPS, sync });
     pg = await abrir('/index.html'); await entrar(pg); await pg.click('.card-btn:nth-child(2)');
     await llenarEst(pg, 1, { ...H[0], nombre: 'Seguro TEST Uno', rut: rut(44000001) }); await pg.click('#btnAddEst'); await llenarEst(pg, 2, { ...H[1], nombre: 'Sano TEST Dos', rut: rut(44000002) });
-    await llenarApoderado(pg); await pg.fill('#e2_nombre', '<img src=x onerror="window.__xss.push(1)">Hack'); await pg.fill('#e_obs', 'texto <script>alert(1)</script>'); await enviar(pg);
+    await llenarApoderado(pg); await ayuda.llenaNombre(pg, '#e2', '<img src=x onerror="window.__xss.push(1)">Hack'); await pg.fill('#e_obs', 'texto <script>alert(1)</script>'); await enviar(pg);
     const lst = await pg.evaluate(() => [...document.querySelectorAll('#bannerDetalle li')].map(l => l.textContent));
     ok('un nombre con HTML se rechaza ANTES de generar documentos, indicando qué estudiante lo tiene', (await pant(pg)) === 'scr-form' && lst.some(l => /Estudiante 2.*< y >/.test(l)) && lst.some(l => /Estudiante 1.*< y >/.test(l)), JSON.stringify(lst));
     ok('no se reservó ningún folio ni se ejecutó código', !estado.rpcs.slice(-3).includes('reservar_folios') && (await pg.evaluate(() => window.__xss.length)) === 0 && (await pg.evaluate(() => document.querySelectorAll('img[src="x"]').length)) === 0);
-    ok('los campos con símbolos se marcan en rojo', await pg.evaluate(() => document.getElementById('e2_nombre').classList.contains('bad') && document.getElementById('e_obs').classList.contains('bad')));
-    await pg.fill('#e_obs', ''); await pg.fill('#e2_nombre', 'Sano &lt;b&gt;negrita&lt;/b&gt; & "comillas"'); await enviar(pg);
+    ok('los campos con símbolos se marcan en rojo', await pg.evaluate(() => document.getElementById('e2_nombres').classList.contains('bad') && document.getElementById('e_obs').classList.contains('bad')));
+    await pg.fill('#e_obs', ''); await ayuda.llenaNombre(pg, '#e2', 'Sano &lt;b&gt;negrita&lt;/b&gt; & "comillas"'); await enviar(pg);
     ok('sin símbolos < >, el formulario avanza al resumen', (await pant(pg)) === 'scr-resumen');
     const textoResumen = await pg.evaluate(() => document.getElementById('resumenEstudiantes').innerText);
     ok('en el resumen el texto con &, comillas y «&lt;» se muestra LITERAL (no se interpreta como HTML)', textoResumen.includes('Sano &lt;b&gt;negrita&lt;/b&gt; & "comillas"'), textoResumen.slice(0, 120));

@@ -133,6 +133,55 @@ fetch("nomina2026.json").then(r => r.ok ? r.json() : null).then(datos => {
   dl.replaceChildren(...Object.values(datos).map(a => el("option", { value: String(a.nombre ?? "") })));
 }).catch(err => console.error("Nómina 2026:", err));
 
+// Comunas de Chile (346): se eligen de una lista para evitar errores de tipeo
+const COMUNAS_CHILE = ["Algarrobo", "Alhué", "Alto Biobío", "Alto del Carmen", "Alto Hospicio", "Ancud", "Andacollo", "Angol", "Antofagasta", "Antuco", "Antártica", "Arauco", "Arica", "Aysén", "Buin", "Bulnes", "Cabildo", "Cabo de Hornos", "Cabrero", "Calama", "Calbuco", "Caldera", "Calera", "Calera de Tango", "Calle Larga", "Camarones", "Camiña", "Canela", "Carahue", "Cartagena", "Casablanca", "Castro", "Catemu", "Cauquenes", "Cañete", "Cerrillos", "Cerro Navia", "Chaitén", "Chanco", "Chañaral", "Chiguayante", "Chile Chico", "Chillán", "Chillán Viejo", "Chimbarongo", "Cholchol", "Chonchi", "Chépica", "Cisnes", "Cobquecura", "Cochamó", "Cochrane", "Codegua", "Coelemu", "Coihueco", "Coinco", "Colbún", "Colchane", "Colina", "Collipulli", "Coltauco", "Combarbalá", "Concepción", "Conchalí", "Concón", "Constitución", "Contulmo", "Copiapó", "Coquimbo", "Coronel", "Corral", "Coyhaique", "Cunco", "Curacautín", "Curacaví", "Curaco de Vélez", "Curanilahue", "Curarrehue", "Curepto", "Curicó", "Dalcahue", "Diego de Almagro", "Doñihue", "El Bosque", "El Carmen", "El Monte", "El Quisco", "El Tabo", "Empedrado", "Ercilla", "Estación Central", "Florida", "Freire", "Freirina", "Fresia", "Frutillar", "Futaleufú", "Futrono", "Galvarino", "General Lagos", "Gorbea", "Graneros", "Guaitecas", "Hijuelas", "Hualaihué", "Hualañé", "Hualpén", "Hualqui", "Huara", "Huasco", "Huechuraba", "Illapel", "Independencia", "Iquique", "Isla de Maipo", "Isla de Pascua", "Juan Fernández", "La Cisterna", "La Cruz", "La Estrella", "La Florida", "La Granja", "La Higuera", "La Ligua", "La Pintana", "La Reina", "La Serena", "La Unión", "Lago Ranco", "Lago Verde", "Laguna Blanca", "Laja", "Lampa", "Lanco", "Las Cabras", "Las Condes", "Lautaro", "Lebu", "Licantén", "Limache", "Linares", "Litueche", "Llaillay", "Llanquihue", "Lo Barnechea", "Lo Espejo", "Lo Prado", "Lolol", "Loncoche", "Longaví", "Lonquimay", "Los Andes", "Los Lagos", "Los Muermos", "Los Sauces", "Los Vilos", "Los Álamos", "Los Ángeles", "Lota", "Lumaco", "Machalí", "Macul", "Maipú", "Malloa", "Marchihue", "Mariquina", "María Elena", "María Pinto", "Maule", "Maullín", "Mejillones", "Melipeuco", "Melipilla", "Molina", "Monte Patria", "Mostazal", "Mulchén", "Máfil", "Nacimiento", "Nancagua", "Natales", "Navidad", "Negrete", "Ninhue", "Nogales", "Nueva Imperial", "O'Higgins", "Olivar", "Ollagüe", "Olmué", "Osorno", "Ovalle", "Padre Hurtado", "Padre Las Casas", "Paiguano", "Paillaco", "Paine", "Palena", "Palmilla", "Panguipulli", "Panquehue", "Papudo", "Paredones", "Parral", "Pedro Aguirre Cerda", "Pelarco", "Pelluhue", "Pemuco", "Pencahue", "Penco", "Peralillo", "Perquenco", "Petorca", "Peumo", "Peñaflor", "Peñalolén", "Pica", "Pichidegua", "Pichilemu", "Pinto", "Pirque", "Pitrufquén", "Placilla", "Portezuelo", "Porvenir", "Pozo Almonte", "Primavera", "Providencia", "Puchuncaví", "Pucón", "Pudahuel", "Puente Alto", "Puerto Montt", "Puerto Octay", "Puerto Varas", "Pumanque", "Punitaqui", "Punta Arenas", "Puqueldón", "Purranque", "Purén", "Putaendo", "Putre", "Puyehue", "Queilén", "Quellón", "Quemchi", "Quilaco", "Quilicura", "Quilleco", "Quillota", "Quillón", "Quilpué", "Quinchao", "Quinta de Tilcoco", "Quinta Normal", "Quintero", "Quirihue", "Rancagua", "Rauco", "Recoleta", "Renaico", "Renca", "Rengo", "Requínoa", "Retiro", "Rinconada", "Romeral", "Ránquil", "Río Bueno", "Río Claro", "Río Hurtado", "Río Ibáñez", "Río Negro", "Río Verde", "Saavedra", "Sagrada Familia", "Salamanca", "San Antonio", "San Bernardo", "San Carlos", "San Clemente", "San Esteban", "San Fabián", "San Felipe", "San Fernando", "San Gregorio", "San Ignacio", "San Javier", "San Joaquín", "San José de Maipo", "San Juan de la Costa", "San Miguel", "San Nicolás", "San Pablo", "San Pedro", "San Pedro de Atacama", "San Pedro de la Paz", "San Rafael", "San Ramón", "San Rosendo", "San Vicente", "Santa Bárbara", "Santa Cruz", "Santa Juana", "Santa María", "Santiago", "Santo Domingo", "Sierra Gorda", "Talagante", "Talca", "Talcahuano", "Taltal", "Temuco", "Teno", "Teodoro Schmidt", "Tierra Amarilla", "Tiltil", "Timaukel", "Tirúa", "Tocopilla", "Toltén", "Tomé", "Torres del Paine", "Tortel", "Traiguén", "Treguaco", "Tucapel", "Valdivia", "Vallenar", "Valparaíso", "Vichuquén", "Victoria", "Vicuña", "Vilcún", "Villa Alegre", "Villa Alemana", "Villarrica", "Vitacura", "Viña del Mar", "Yerbas Buenas", "Yumbel", "Yungay", "Zapallar", "Ñiquén", "Ñuñoa"];
+const LISTA_COMUNAS = COMUNAS_CHILE.slice().sort((a, b) => a.localeCompare(b, "es"));
+function llenarSelectComuna(sel){
+  sel.replaceChildren(el("option", { value: "", texto: "— Selecciona la comuna —" }), ...LISTA_COMUNAS.map(c => el("option", { value: c, texto: c })));
+}
+document.querySelectorAll("select.sel-comuna").forEach(llenarSelectComuna);
+// Asigna un valor a un campo; si es una lista de comunas y el valor no está (datos antiguos), lo agrega para no perderlo
+function ponerValor(campo, val){
+  val = val || "";
+  if (campo.tagName === "SELECT" && val && ![...campo.options].some(o => o.value === val)) campo.append(el("option", { value: val, texto: val }));
+  campo.value = val;
+}
+// Nombres y apellidos por separado; el nombre completo («nombre») se compone solo y es el que usan el resto de las pantallas
+function componerNombre(pref){
+  const g = c => { const x = document.getElementById(`${pref}_${c}`); return x ? x.value.trim().replace(/\s+/g, " ") : ""; };
+  const completo = [g("nombres"), g("apPat"), g("apMat")].filter(Boolean).join(" ");
+  const oculto = document.getElementById(`${pref}_nombre`);
+  if (oculto && oculto.value !== completo){ oculto.value = completo; oculto.dispatchEvent(new Event("input", { bubbles: true })); }
+  return completo;
+}
+document.addEventListener("input", ev => {
+  const m = /^(e\d*|a|s)_(nombres|apPat|apMat)$/.exec(ev.target.id || "");
+  if (m) componerNombre(m[1]);
+});
+// Asigna nombres/apellidos de una persona guardada (si solo tiene el nombre completo antiguo, queda en «Nombres»)
+function ponerNombrePersona(pref, P){
+  P = P || {};
+  const tiene = P.nombres || P.apellidoPaterno || P.apellidoMaterno;
+  ponerValor(document.getElementById(`${pref}_nombres`), tiene ? P.nombres : P.nombre);
+  ponerValor(document.getElementById(`${pref}_apPat`), tiene ? P.apellidoPaterno : "");
+  ponerValor(document.getElementById(`${pref}_apMat`), tiene ? P.apellidoMaterno : "");
+  ponerValor(document.getElementById(`${pref}_nombre`), P.nombre);
+}
+// «El apoderado vive con el estudiante»: copia dirección y comuna del estudiante 1 al apoderado y las mantiene al día
+function sincronizarViveApoderado(){
+  const cb = document.getElementById("e_viveApod");
+  if (!cb || !cb.checked) return;
+  ponerValor(document.getElementById("a_dir"), document.getElementById("e_dir").value);
+  ponerValor(document.getElementById("a_comuna"), document.getElementById("e_comuna").value);
+}
+document.getElementById("e_viveApod").addEventListener("change", () => {
+  if (document.getElementById("e_viveApod").checked){
+    setRadio("a_vive", "si"); sincronizarViveApoderado();
+  } else { document.querySelectorAll('input[name="a_vive"]').forEach(r => { if (r.value === "si") r.checked = false; }); }
+});
+["e_dir", "e_comuna"].forEach(id => document.getElementById(id).addEventListener("input", sincronizarViveApoderado));
+document.getElementById("e_comuna").addEventListener("change", sincronizarViveApoderado);
+
 function buscarEnNomina(n = 1){
   if (tipoDe(n) !== "antiguo" || !nomina2026) return;
   const hint = $(eid(n, "nomina_hint"));
@@ -149,11 +198,11 @@ function buscarEnNomina(n = 1){
   }
   if (!alumno){ hint.textContent = ""; hint.classList.remove("err"); return; }
   const eNombre = $(eid(n, "nombre"));
-  if (!eNombre.value.trim()) eNombre.value = alumno.nombre;
+  if (!eNombre.value.trim()) ponerNombrePersona(eid(n, "nombre").replace(/_nombre$/, ""), { nombre: alumno.nombre });
   const eRut = $(eid(n, "rut"));
   if (!eRut.value.trim() && rutKey) eRut.value = formatearRut(rutKey);
   const eComuna = $(eid(n, "comuna"));
-  if (!eComuna.value.trim() && alumno.comuna) eComuna.value = alumno.comuna;
+  if (!eComuna.value.trim() && alumno.comuna) ponerValor(eComuna, alumno.comuna);
   const retirado = alumno.estado === "Retirado";
   hint.classList.toggle("err", retirado);
   hint.textContent = `📋 Encontrado en la nómina 2026: ${alumno.nombre} — Curso 2026: ${alumno.curso || "—"} — Comuna: ${alumno.comuna || "—"}`
@@ -291,6 +340,7 @@ function crearBloqueEstudiante(n){
   const c = $("est1").cloneNode(true);
   c.id = "est" + n; c.dataset.n = String(n); c.classList.add("est-extra");
   c.querySelectorAll("datalist").forEach(d => d.remove());
+  c.querySelectorAll(".solo-primero").forEach(d => d.remove());
   c.querySelectorAll("[id]").forEach(x => { x.id = x.id.replace(/^e_/, `e${n}_`).replace(/^sub_(rep|pie|salud)$/, `sub_$1${n}`); });
   c.querySelectorAll("input[name]").forEach(x => {
     if (/^(rep|pie|pieDoc|salud)$/.test(x.name)) x.name += n;
@@ -446,21 +496,21 @@ function rutValido(r){
 
 /* ---------- Datos de prueba: escribir 2179 en el RUT del estudiante y salir del campo (profesores y apoderados) ---------- */
 function llenarDatosPrueba(){
-  const set = (id,val)=>{ document.getElementById(id).value = val; };
-  set("e_nombre","Prueba de Matrículas"); set("e_rut","11.111.111-1"); set("e_fnac","2012-03-15");
+  const set = (id,val)=>{ ponerValor(document.getElementById(id), val); };
+  set("e_nombres","Prueba"); set("e_apPat","Matrículas"); set("e_apMat","Demo"); componerNombre("e"); set("e_rut","11.111.111-1"); set("e_fnac","2012-03-15");
   set("e_dir","Calle de Prueba 393"); set("e_comuna","San Fernando"); set("e_nacionalidad","Chilena");
   set("e_cel","393893"); set("e_mail","");
   if (tipoEstudiante==="nuevo"){ set("e_procedencia","Colegio de Prueba"); set("e_prom8","5,8"); }
   else { set("e_cursoAnt","1° Medio"); set("e_letraAnt","A"); }
   ["rep","pie","salud"].forEach(g=>{ setRadio(g,"no"); toggleSub(g); });
   set("e_obs","Matrícula de prueba — borrar");
-  set("a_nombre","Apoderado de Prueba"); set("a_rut","12.345.678-5"); set("a_edad","40");
+  set("a_nombres","Apoderado"); set("a_apPat","de"); set("a_apMat","Prueba"); componerNombre("a"); set("a_rut","12.345.678-5"); set("a_edad","40");
   set("a_dir","Calle de Prueba 393"); set("a_comuna","San Fernando"); set("a_nacionalidad","Chilena");
   set("a_cel","393893"); set("a_mail","");
   set("a_parentesco","Madre"); setRadio("a_vive","si"); set("a_nivel","4° año de educación media Científico Humanista");
   set("a_laboral","Trabaja jornada completa (todo el día)"); actualizarLugarTrabajo(); setRadio("a_lugar","Fuera del hogar");
   setRadio("sup","si"); toggleSub("sup");
-  set("s_nombre","Suplente de Prueba"); set("s_rut","18.516.142-0"); set("s_edad","38");
+  set("s_nombres","Suplente"); set("s_apPat","de"); set("s_apMat","Prueba"); componerNombre("s"); set("s_rut","18.516.142-0"); set("s_edad","38");
   set("s_dir","Calle de Prueba 393"); set("s_comuna","San Fernando"); set("s_nacionalidad","Chilena");
   set("s_cel","393893"); set("s_mail",""); set("s_parentesco","Padre"); setRadio("s_vive","no");
   document.querySelectorAll("input.bad,select.bad").forEach(i=>i.classList.remove("bad"));
@@ -486,7 +536,8 @@ function validarEstudiante(n){
   };
   const tipo = tipoDe(n);
   grupo(`tipo_${n}`, "Condición (nuevo o antiguo)");
-  chk("nombre", "Nombre", !v("nombre"));
+  chk("nombres", "Nombres", !v("nombres"));
+  chk("apPat", "Apellido paterno", !v("apPat"));
   if ($(eid(n, "tieneSocial")).checked) chk("nombreSocial", "Nombre social", !v("nombreSocial"));
   chk("rut", "RUT", !rutValido(v("rut")));
   chk("fnac", "Fecha de nacimiento", !v("fnac"));
@@ -530,7 +581,8 @@ function validarFicha(){
   const v = id => document.getElementById(id).value.trim();
   const malosA = [];
   const chk = (id, etiqueta, malo, lista) => { marcar(document.getElementById(id), malo); if (malo) lista.push(etiqueta); };
-  chk("a_nombre", "Nombre", !v("a_nombre"), malosA);
+  chk("a_nombres", "Nombres", !v("a_nombres"), malosA);
+  chk("a_apPat", "Apellido paterno", !v("a_apPat"), malosA);
   chk("a_rut", "RUT", !rutValido(v("a_rut")), malosA);
   chk("a_edad", "Edad", !v("a_edad"), malosA);
   chk("a_dir", "Dirección", !v("a_dir"), malosA);
@@ -549,7 +601,8 @@ function validarFicha(){
   // Suplente (si se registra)
   if (document.querySelector('input[name="sup"]:checked')?.value==="si"){
     const malosS = [];
-    chk("s_nombre", "Nombre", !v("s_nombre"), malosS);
+    chk("s_nombres", "Nombres", !v("s_nombres"), malosS);
+    chk("s_apPat", "Apellido paterno", !v("s_apPat"), malosS);
     chk("s_rut", "RUT", !rutValido(v("s_rut")), malosS);
     chk("s_edad", "Edad", !v("s_edad"), malosS);
     chk("s_dir", "Dirección", !v("s_dir"), malosS);
@@ -590,7 +643,7 @@ function leerEstudiante(n){
   return {
     tipo,
     estudiante: {
-      nombre: v("nombre"), nombreSocial: $(eid(n, "tieneSocial")).checked ? v("nombreSocial") : "", rut: v("rut"), fnac: v("fnac"), direccion: v("dir"),
+      nombre: componerNombre(eid(n, "nombre").replace(/_nombre$/, "")), nombres: v("nombres"), apellidoPaterno: v("apPat"), apellidoMaterno: v("apMat"), nombreSocial: $(eid(n, "tieneSocial")).checked ? v("nombreSocial") : "", rut: v("rut"), fnac: v("fnac"), direccion: v("dir"),
       comuna: v("comuna"), nacionalidad: v("nacionalidad"),
       celular: v("cel"), correo: v("mail"),
       procedencia: tipo==="nuevo" ? v("procedencia") : "",
@@ -607,14 +660,14 @@ function leerEstudiante(n){
 function leerApoderado(){
   const v = id => document.getElementById(id).value.trim();
   const radio = n => document.querySelector(`input[name="${n}"]:checked`)?.value || "";
-  return { nombre: v("a_nombre"), rut: v("a_rut"), edad: v("a_edad"), direccion: v("a_dir"), comuna: v("a_comuna"), nacionalidad: v("a_nacionalidad"), celular: v("a_cel"), correo: v("a_mail"),
+  return { nombre: componerNombre("a"), nombres: v("a_nombres"), apellidoPaterno: v("a_apPat"), apellidoMaterno: v("a_apMat"), rut: v("a_rut"), edad: v("a_edad"), direccion: v("a_dir"), comuna: v("a_comuna"), nacionalidad: v("a_nacionalidad"), celular: v("a_cel"), correo: v("a_mail"),
     parentesco: v("a_parentesco"), viveConEstudiante: radio("a_vive"), nivelEducacional: v("a_nivel"),
     situacionLaboral: v("a_laboral"), lugarTrabajo: v("a_laboral").startsWith("Trabaja") ? radio("a_lugar") : "" };
 }
 function leerSuplente(){
   const v = id => document.getElementById(id).value.trim();
   const radio = n => document.querySelector(`input[name="${n}"]:checked`)?.value || "";
-  return radio("sup")==="si" ? { nombre: v("s_nombre"), rut: v("s_rut"), edad: v("s_edad"), direccion: v("s_dir"), comuna: v("s_comuna"), nacionalidad: v("s_nacionalidad"), celular: v("s_cel"), correo: v("s_mail"), parentesco: v("s_parentesco"), viveConEstudiante: radio("s_vive") } : null;
+  return radio("sup")==="si" ? { nombre: componerNombre("s"), nombres: v("s_nombres"), apellidoPaterno: v("s_apPat"), apellidoMaterno: v("s_apMat"), rut: v("s_rut"), edad: v("s_edad"), direccion: v("s_dir"), comuna: v("s_comuna"), nacionalidad: v("s_nacionalidad"), celular: v("s_cel"), correo: v("s_mail"), parentesco: v("s_parentesco"), viveConEstudiante: radio("s_vive") } : null;
 }
 // Ficha de UN estudiante (estudiante 1): la usan la edición desde el panel y la pre-matrícula individual
 function recolectarDatos(){
@@ -823,9 +876,9 @@ function normalizarSolicitud(d){
 // Rellena los campos del estudiante n con los datos x = { tipo, estudiante, parentesco?, viveConEstudiante? }
 function llenarEstudiante(n, x){
   const E = x.estudiante || {};
-  const set = (c, val) => { $(eid(n, c)).value = val || ""; };
+  const set = (c, val) => { ponerValor($(eid(n, c)), val); };
   fijarTipo(n, x.tipo);
-  set("nombre", E.nombre); $(eid(n, "tieneSocial")).checked = !!E.nombreSocial; actualizarNombreSocial(n); set("nombreSocial", E.nombreSocial); set("rut", E.rut); set("fnac", E.fnac); set("dir", E.direccion);
+  ponerNombrePersona(eid(n, "nombre").replace(/_nombre$/, ""), E); $(eid(n, "tieneSocial")).checked = !!E.nombreSocial; actualizarNombreSocial(n); set("nombreSocial", E.nombreSocial); set("rut", E.rut); set("fnac", E.fnac); set("dir", E.direccion);
   set("comuna", E.comuna); set("nacionalidad", E.nacionalidad);
   set("cel", E.celular); set("mail", E.correo); set("obs", E.observaciones);
   if (x.tipo === "nuevo"){ set("procedencia", E.procedencia); set("prom8", E.promedio8); set("cursoNuevo", E.cursoMatricula); }
@@ -845,20 +898,22 @@ function llenarEstudiante(n, x){
 function llenarFicha(d, mensaje){
   const sol = normalizarSolicitud(d);
   iniciarFicha(sol.estudiantes[0].tipo);
-  const set = (id,val)=>{ document.getElementById(id).value = val || ""; };
+  const set = (id,val)=>{ ponerValor(document.getElementById(id), val); };
   const A=sol.apoderado, S=sol.suplente;
   // estudiante 1 y los adicionales (si la pre-matrícula trae varios)
   for (let i = 1; i < sol.estudiantes.length; i++) crearBloqueEstudiante(proximoN++);
   const ns = bloques();
   sol.estudiantes.forEach((x, i) => llenarEstudiante(ns[i], x));
-  set("a_nombre",A.nombre); set("a_rut",A.rut); set("a_edad",A.edad); set("a_dir",A.direccion);
+  ponerNombrePersona("a", A); set("a_rut",A.rut); set("a_edad",A.edad); set("a_dir",A.direccion);
   set("a_comuna",A.comuna); set("a_nacionalidad",A.nacionalidad);
   set("a_cel",A.celular); set("a_mail",A.correo);
   set("a_parentesco",A.parentesco); setRadio("a_vive",A.viveConEstudiante); set("a_nivel",A.nivelEducacional);
   set("a_laboral",A.situacionLaboral); actualizarLugarTrabajo(); setRadio("a_lugar",A.lugarTrabajo);
+  { const E1 = (sol.estudiantes[0] || {}).estudiante || {};
+    document.getElementById("e_viveApod").checked = A.viveConEstudiante === "si" && !!A.direccion && A.direccion === E1.direccion && A.comuna === E1.comuna; }
   setRadio("sup", S ? "si" : "no"); toggleSub("sup");
   if (S){
-    set("s_nombre",S.nombre); set("s_rut",S.rut); set("s_edad",S.edad);
+    ponerNombrePersona("s", S); set("s_rut",S.rut); set("s_edad",S.edad);
     set("s_dir",S.direccion); set("s_comuna",S.comuna); set("s_nacionalidad",S.nacionalidad);
     set("s_cel",S.celular); set("s_mail",S.correo); set("s_parentesco",S.parentesco); setRadio("s_vive",S.viveConEstudiante);
   }
@@ -918,6 +973,7 @@ const COMPROMISOS_APODERADO = [
   { t:"Reuniones de apoderados.", d:"Asistir a las reuniones de apoderados y a las citaciones que el establecimiento me comunique durante el año escolar 2027." },
   { t:"Uniforme.", d:"Hacer cumplir el uso del uniforme institucional por parte de mi pupilo(a), con la presentación personal que establece el reglamento." },
   { t:"Horario de llegada.", d:"Velar por que mi pupilo(a) llegue puntualmente, respetando el horario de ingreso al establecimiento." },
+  { t:"Uso de teléfonos celulares.", d:"Respetar la normativa vigente que restringe el uso de teléfonos celulares y otros dispositivos móviles durante la jornada escolar, y lo que establece al respecto el Reglamento Interno, y velar por que mi pupilo(a) la cumpla." },
   { t:"Reglamento Interno.", d:"Respetar y hacer respetar el Reglamento Interno y de Convivencia Escolar del establecimiento, y colaborar con su cumplimiento." }
 ];
 function textoIntroCompromiso(f){
@@ -1319,6 +1375,8 @@ function mostrarFinal(resultado, guardado){
       filaResumen("Condición", f.tipo === "antiguo" ? "Estudiante antiguo" : "Estudiante nuevo"),
       el("div", { class: "resumen-fila" }, el("b", { texto: "Matrícula:" }), el("span", { class: "estado ok", texto: "Guardada" }),
         el("b", { texto: "Certificado:" }), el("span", { class: "estado " + (resultado.estado === "enviado" ? "ok" : "pend"), texto: resultado.estado === "enviado" ? "Enviado" : "Pendiente" })))) : []));
+  document.getElementById("doneCertificados").replaceChildren(...fichas.map((f, i) =>
+    el("button", { type: "button", class: "btn btn-ghost", texto: "📄 Certificado de matrícula (PDF)" + (fichas.length > 1 ? " — " + f.estudiante.nombre : ""), datos: { click: "certificadoPdfFinal", args: JSON.stringify([i]) } })));
   document.getElementById("doneMail").textContent = resultado.msg;
   document.getElementById("doneSpam").style.display = resultado.estado === "enviado" ? "" : "none";
   document.getElementById("btnReintentarCorreo").style.display = resultado.reintentable ? "" : "none";
@@ -1653,6 +1711,7 @@ function filaMatricula(r){
     el("button", { class: "btn-del", type: "button", title: titulo, texto: icono, datos: { click: accion, args: JSON.stringify(args) } });
   const acciones = el("div", { class: "acciones" },
     boton("Imprimir ficha de matrícula", "🖨️", "imprimirFichaMatricula", [r._key]),
+    boton("Certificado de matrícula (PDF)", "📄", "certificadoPdfFicha", [r._key]),
     boton("Cambiar N° de ficha", "#", "abrirFolioFicha", [r._key]),
     boton("Editar matrícula", "✏️", "editarMatricula", [r._key]),
     boton("Eliminar matrícula", "🗑️", "confirmarEliminar", [r._key, r.estudiante.nombre ?? "este estudiante"]));
@@ -1723,7 +1782,7 @@ function filasParaExcel(lista){
   return lista.map(r=>({
     "Ficha": r.folio, "Fecha registro": r.fechaRegistro,
     "Tipo estudiante": r.tipo==="nuevo"?"Nuevo":"Antiguo",
-    "Nombre estudiante": r.estudiante.nombre, "Nombre social": r.estudiante.nombreSocial || "", "RUT estudiante": r.estudiante.rut,
+    "Nombre estudiante": r.estudiante.nombre, "Nombres estudiante": r.estudiante.nombres || "", "Apellido paterno estudiante": r.estudiante.apellidoPaterno || "", "Apellido materno estudiante": r.estudiante.apellidoMaterno || "", "Nombre social": r.estudiante.nombreSocial || "", "RUT estudiante": r.estudiante.rut,
     "Fecha nacimiento": r.estudiante.fnac, "Dirección": r.estudiante.direccion,
     "Comuna": r.estudiante.comuna, "Nacionalidad": r.estudiante.nacionalidad,
     "Celular estudiante": r.estudiante.celular, "Correo estudiante": r.estudiante.correo,
@@ -1848,6 +1907,23 @@ async function guardarFolioFicha(){
 }
 
 /* ---------- Reimprimir la ficha de una matrícula desde el panel ---------- */
+// Certificado de matrícula en PDF para entregar en papel (apoderado sin correo o que lo necesita impreso)
+function descargarCertificadoPdf(f){
+  try{
+    const bin = atob(generarComprobantePDFBase64(f));
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `Certificado de matricula ${f.folio} - ${(f.estudiante.nombre || "").replace(/[^\p{L}\p{N} ]/gu, "")}.pdf`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }catch(e){ console.error(e); aviso("No se pudo generar el certificado", "Intenta de nuevo. Si persiste, recarga la página (Ctrl + F5)."); }
+}
+function certificadoPdfFinal(i){ const f = solicitudGuardada && solicitudGuardada.fichas[i]; if (f) descargarCertificadoPdf(f); }
+function certificadoPdfFicha(key){
+  const r = registros.find(x => x._key === key);
+  if (r) descargarCertificadoPdf({ folio: r.folio, fechaRegistro: r.fechaRegistro, tipo: r.tipo, estudiante: r.estudiante || {}, apoderado: r.apoderado || {}, suplente: r.suplente || null });
+}
 function imprimirFichaMatricula(key){
   const r = registros.find(x => x._key === key);
   if (!r) return;
@@ -1918,7 +1994,7 @@ if (MODO_APODERADO){
 const ACCIONES = {
   abrirCargarCodigo, abrirContadorFolio, actualizarLugarTrabajo, aplicarFiltrosAdmin, cargarPrematricula, cerrar, cerrarAcceso,
   copiarLinkApoderado, descargarExcel, descargarExcelLibro, eliminarMatricula, finalizarMatricula, guardarContadorFolio,
-  guardarFolioFicha, imprimirMemos, confirmarMatriculador, iniciarFicha, limpiarFiltrosAdmin, mostrar, mostrarQR, nuevaMatricula, pedirClaveAdmin,
+  guardarFolioFicha, certificadoPdfFinal, certificadoPdfFicha, imprimirMemos, confirmarMatriculador, iniciarFicha, limpiarFiltrosAdmin, mostrar, mostrarQR, nuevaMatricula, pedirClaveAdmin,
   toggleSub, validarClave, volverInicio, alternarClave, verPrivacidad,
   // varios estudiantes y correo
   anadirEstudiante, cambiarTipo, pedirQuitarEstudiante, confirmarQuitarEstudiante, confirmarResumen, editarEstudianteResumen,

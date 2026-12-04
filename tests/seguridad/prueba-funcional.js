@@ -7,6 +7,7 @@
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
 const { crearRpc } = require('./rpc-local');
+const ayuda = require('./ayuda-formulario');
 const { crearRpcSync } = require('./rpc-sync');
 const { crearEntorno } = require('./apps-script-simulado');
 const { exigirBaseLocal } = require('./guardia-entorno');
@@ -52,7 +53,7 @@ const entrar = async (pg, c = FUNC) => { await pg.fill('#inputClaveInterna', c);
 const panel = async pg => { await pg.click('.admin-link'); await pg.fill('#inputClave', ENC); await pg.click('#ovClave .btn-pri'); await pg.waitForTimeout(900); };
 const radio = (pg, n, v) => pg.check(`input[name=${n}][value=${v}]`, { force: true });
 async function llenar(pg, o) {
-  const set = (id, v) => pg.fill('#' + id, v);
+  const set = (id, v) => /_nombre$/.test(id) ? ayuda.llenaNombre(pg, '#' + id.replace(/_nombre$/, ''), v) : /_comuna$/.test(id) ? ayuda.llenaComuna(pg, '#' + id, v) : pg.fill('#' + id, v);
   await set('e_nombre', o.nombre); await set('e_rut', o.rut); await pg.press('#e_rut', 'Tab'); await set('e_fnac', '2012-05-10'); await set('e_dir', 'Calle Ficticia 123 TEST'); await set('e_comuna', 'Comuna TEST'); await set('e_nacionalidad', 'Chilena'); await set('e_cel', '+56 9 0000 0000'); await set('e_mail', o.mailE || '');
   if (o.tipo === 'nuevo') { await set('e_procedencia', 'Colegio TEST'); if (o.prom !== undefined) await set('e_prom8', o.prom); } else { await pg.selectOption('#e_cursoAnt', { index: 1 }); await set('e_letraAnt', 'a'); }
   await radio(pg, 'rep', 'no'); await radio(pg, 'pie', o.pie || 'no'); if (o.pie === 'si') { await set('e_pieDiag', 'Diagnóstico TEST'); await radio(pg, 'pieDoc', 'si'); }
@@ -110,6 +111,22 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     ok('Nombre social: marcado y vacío no deja avanzar y se marca en rojo', JSON.stringify(await pg.evaluate(() => validarEstudiante(1))).includes('Nombre social') && await pg.evaluate(() => document.getElementById('e_nombreSocial').classList.contains('bad')));
     await pg.fill('#e_nombreSocial', 'Alex'); await pg.uncheck('#e_tieneSocial');
     ok('Nombre social: al desmarcar se oculta y se borra lo escrito', !(await vis('#est1 .bloque-social')) && (await pg.inputValue('#e_nombreSocial')) === '');
+    const IDS_SALVA = ['e_nombres', 'e_apPat', 'e_apMat', 'e_dir', 'e_comuna', 'a_dir', 'a_comuna'];
+    const salva = await pg.evaluate(ids => ids.map(id => document.getElementById(id).value), IDS_SALVA);
+    ok('la comuna es una lista con las 346 comunas de Chile', await pg.evaluate(() => ['e_comuna', 'a_comuna', 's_comuna'].every(id => document.getElementById(id).tagName === 'SELECT' && document.getElementById(id).options.length >= 347)));
+    ok('en la lista están San Fernando y Ñuñoa (tildes y ñ)', await pg.evaluate(() => { const o = [...document.getElementById('e_comuna').options].map(x => x.value); return o.includes('San Fernando') && o.includes('Ñuñoa') && o.includes('Peñalolén'); }));
+    await pg.fill('#e_nombres', 'Ana María'); await pg.fill('#e_apPat', 'Pérez'); await pg.fill('#e_apMat', 'Soto');
+    ok('el nombre completo se compone de nombres y apellidos', (await pg.inputValue('#e_nombre')) === 'Ana María Pérez Soto');
+    ok('sin apellido paterno no deja avanzar', JSON.stringify(await pg.evaluate(() => { document.getElementById('e_apPat').value = ''; return validarEstudiante(1); })).includes('Apellido paterno'));
+    await pg.fill('#e_apPat', 'Pérez');
+    await pg.fill('#e_dir', 'Av. Test 123'); await pg.selectOption('#e_comuna', 'Chimbarongo'); await pg.check('#e_viveApod');
+    ok('«vive con el estudiante» copia dirección y comuna al apoderado y marca «Sí»', (await pg.inputValue('#a_dir')) === 'Av. Test 123' && (await pg.inputValue('#a_comuna')) === 'Chimbarongo' && (await pg.evaluate(() => document.querySelector('input[name="a_vive"]:checked')?.value)) === 'si');
+    await pg.fill('#e_dir', 'Av. Test 456'); await pg.selectOption('#e_comuna', 'Nancagua');
+    ok('mientras esté marcada, los cambios de dirección del estudiante pasan al apoderado', (await pg.inputValue('#a_dir')) === 'Av. Test 456' && (await pg.inputValue('#a_comuna')) === 'Nancagua');
+    await pg.uncheck('#e_viveApod'); await pg.fill('#e_dir', 'Otra 1');
+    ok('al desmarcarla, el apoderado deja de copiarse', (await pg.inputValue('#a_dir')) === 'Av. Test 456');
+    ok('el compromiso del apoderado incluye el uso de teléfonos celulares', await pg.evaluate(() => COMPROMISOS_APODERADO.some(c => /celulares/.test(c.t))));
+    await pg.evaluate(([ids, vals]) => { ids.forEach((id, k) => { const e = document.getElementById(id); e.value = vals[k]; e.dispatchEvent(new Event('input', { bubbles: true })); }); document.querySelectorAll('input[name="a_vive"]').forEach(r => { r.checked = false; }); }, [IDS_SALVA, salva]);
     await pg.check('#e_tieneSocial'); await pg.fill('#e_nombreSocial', 'Alex Social');
     await pg.fill('#e_rut', R1); await pg.press('#e_rut', 'Tab');
     const banner = () => pg.evaluate(() => document.getElementById('bannerErr').innerText);
@@ -147,6 +164,9 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     ok('el compromiso del apoderado está en pantalla e impreso, con reuniones, uniforme, horario y reglamento', await pg.evaluate(() => { const t = document.getElementById('memosPantalla').innerText + ' ' + document.getElementById('printArea').innerText; return ['Compromiso del apoderado', 'reuniones de apoderados', 'uniforme', 'horario de ingreso', 'Reglamento Interno'].every(x => t.toLowerCase().includes(x.toLowerCase())); }));
     await finalizar(pg);
     ok('finaliza: pantalla de comprobante con «Ficha N»', (await pant(pg)) === 'scr-done' && /Ficha \d+/.test(await pg.textContent('#folioTxt')));
+    { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }).catch(() => null), pg.click('#doneCertificados button')]);
+      const ruta = dl ? await dl.path() : null; const cab = ruta ? fs.readFileSync(ruta).subarray(0, 5).toString() : '';
+      ok('el botón «Certificado de matrícula (PDF)» descarga un PDF para imprimirlo (apoderado sin correo)', !!dl && cab === '%PDF-' && /Certificado de matricula/.test(dl.suggestedFilename()), dl ? dl.suggestedFilename() + ' / ' + cab : 'sin descarga'); }
     const folioVisto = (await pg.textContent('#folioTxt')).replace(/\D/g, '');
     const fila = (await db.admin(`select * from public.matriculas where datos->'estudiante'->>'nombre'='Estudiante TEST Uno'`)).rows;
     ok('quedó guardada exactamente 1 matrícula TEST, con el folio mostrado y asociada a una solicitud', fila.length === 1 && String(fila[0].folio) === folioVisto && !!fila[0].solicitud_id);
