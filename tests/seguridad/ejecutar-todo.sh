@@ -44,6 +44,7 @@ base 5499 "$ANTERIOR";  correr prueba-promedio-sql        node tests/seguridad/p
 base 5499 "$ANTERIOR";  correr prueba-detalle-sensible-sql node tests/seguridad/prueba-detalle-sensible-sql.js
 base 5499 "$ANTERIOR";  correr prueba-especialidad-sql node tests/seguridad/prueba-especialidad-sql.js
 base 5499 "$ANTERIOR";  correr prueba-nombre-social-sql node tests/seguridad/prueba-nombre-social-sql.js
+base 5499 "$ANTERIOR";  correr prueba-nombres-separados-sql node tests/seguridad/prueba-nombres-separados-sql.js
 base 5499 "$ANTERIOR";  correr prueba-servidor node tests/seguridad/prueba-servidor.js
 base 5499 "$ANTERIOR";  correr prueba-servidor-navegador node tests/seguridad/prueba-servidor-navegador.js
 echo; echo "=== RESUMEN (también en $RESUMEN) ==="; cat "$RESUMEN"

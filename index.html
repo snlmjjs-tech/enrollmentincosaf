@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#f5f5f7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wdth,wght@75..125,400..800&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261205">
+<link rel="stylesheet" href="css/styles.css?v=20261206">
 <script src="vendor/supabase-js-2.118.0.min.js"></script>
 <script src="vendor/xlsx-0.18.5.full.min.js"></script>
 <script src="vendor/qrcode-1.0.0.js"></script>
@@ -108,10 +108,19 @@
         </div>
         <div class="grid c2">
           <div class="field" style="grid-column:1/-1">
-            <label>Nombre completo del estudiante <span class="req">*</span></label>
-            <input type="text" id="e_nombre" autocomplete="off" list="listaNomina2026">
-            <datalist id="listaNomina2026"></datalist>
+            <label>Nombres del estudiante <span class="req">*</span></label>
+            <input type="text" id="e_nombres" autocomplete="off" maxlength="80">
+            <input type="hidden" id="e_nombre">
           </div>
+          <div class="field">
+            <label>Apellido paterno <span class="req">*</span></label>
+            <input type="text" id="e_apPat" autocomplete="off" maxlength="60">
+          </div>
+          <div class="field">
+            <label>Apellido materno <span class="opt">(si corresponde)</span></label>
+            <input type="text" id="e_apMat" autocomplete="off" maxlength="60">
+          </div>
+          <datalist id="listaNomina2026"></datalist>
           <div class="field" style="grid-column:1/-1;margin-top:-6px">
             <label class="consent-check" style="margin:0"><input type="checkbox" id="e_tieneSocial"><span>El estudiante tiene <b>nombre social</b></span></label>
           </div>
@@ -138,11 +147,14 @@
           </div>
           <div class="field">
             <label>Comuna <span class="req">*</span></label>
-            <input type="text" id="e_comuna">
+            <select id="e_comuna" class="sel-comuna"></select>
           </div>
           <div class="field">
             <label>Nacionalidad <span class="req">*</span></label>
             <input type="text" id="e_nacionalidad">
+          </div>
+          <div class="field solo-primero" style="grid-column:1/-1;margin-top:-6px">
+            <label class="consent-check" style="margin:0"><input type="checkbox" id="e_viveApod"><span>El apoderado titular <b>vive con el estudiante</b> (se copia esta dirección y comuna a los datos del apoderado)</span></label>
           </div>
           <div class="field">
             <label>Número de celular <span class="req">*</span></label>
@@ -274,8 +286,17 @@
         <legend><span>Ítem 2</span> Datos del apoderado titular</legend>
         <div class="grid c2">
           <div class="field" style="grid-column:1/-1">
-            <label>Nombre completo del apoderado <span class="req">*</span></label>
-            <input type="text" id="a_nombre">
+            <label>Nombres del apoderado titular <span class="req">*</span></label>
+            <input type="text" id="a_nombres" autocomplete="off" maxlength="80">
+            <input type="hidden" id="a_nombre">
+          </div>
+          <div class="field">
+            <label>Apellido paterno <span class="req">*</span></label>
+            <input type="text" id="a_apPat" autocomplete="off" maxlength="60">
+          </div>
+          <div class="field">
+            <label>Apellido materno <span class="opt">(si corresponde)</span></label>
+            <input type="text" id="a_apMat" autocomplete="off" maxlength="60">
           </div>
           <div class="field">
             <label>RUT <span class="req">*</span></label>
@@ -291,7 +312,7 @@
           </div>
           <div class="field">
             <label>Comuna <span class="req">*</span></label>
-            <input type="text" id="a_comuna">
+            <select id="a_comuna" class="sel-comuna"></select>
           </div>
           <div class="field">
             <label>Nacionalidad <span class="req">*</span></label>
@@ -383,13 +404,22 @@
         <div id="sub_sup" class="subfields">
           <div class="grid c2">
             <div class="field" style="grid-column:1/-1">
-              <label>Nombre completo del apoderado suplente <span class="req">*</span></label>
-              <input type="text" id="s_nombre">
-            </div>
+            <label>Nombres del apoderado suplente <span class="req">*</span></label>
+            <input type="text" id="s_nombres" autocomplete="off" maxlength="80">
+            <input type="hidden" id="s_nombre">
+          </div>
+          <div class="field">
+            <label>Apellido paterno <span class="req">*</span></label>
+            <input type="text" id="s_apPat" autocomplete="off" maxlength="60">
+          </div>
+          <div class="field">
+            <label>Apellido materno <span class="opt">(si corresponde)</span></label>
+            <input type="text" id="s_apMat" autocomplete="off" maxlength="60">
+          </div>
             <div class="field"><label>RUT <span class="req">*</span></label><input type="text" id="s_rut" placeholder="12.345.678-9"></div>
             <div class="field"><label>Edad <span class="req">*</span></label><input type="number" id="s_edad" min="18" max="120" placeholder="Ej: 40"></div>
             <div class="field" style="grid-column:1/-1"><label>Dirección <span class="req">*</span></label><input type="text" id="s_dir"></div>
-            <div class="field"><label>Comuna <span class="req">*</span></label><input type="text" id="s_comuna"></div>
+            <div class="field"><label>Comuna <span class="req">*</span></label><select id="s_comuna" class="sel-comuna"></select></div>
             <div class="field"><label>Nacionalidad <span class="req">*</span></label><input type="text" id="s_nacionalidad"></div>
             <div class="field"><label>Número de celular <span class="req">*</span></label><input type="tel" id="s_cel"></div>
             <div class="field"><label>Correo electrónico <span class="opt">(opcional)</span></label><input type="email" id="s_mail"></div>
@@ -464,6 +494,8 @@
       <div class="folio" id="folioTxt"></div>
       <div id="doneLista"></div>
       <p id="doneMail"></p>
+      <div id="doneCertificados" style="display:flex;flex-direction:column;gap:8px;align-items:center;margin:8px 0"></div>
+      <p class="hint" style="margin-top:-2px">¿El apoderado no tiene correo o lo necesita en papel? Descarga el certificado en PDF e imprímelo.</p>
       <button class="btn btn-gold" id="btnReintentarCorreo" style="display:none" data-click="reintentarCorreo">✉️ Reintentar el envío del correo</button>
       <p id="doneAdvertencia" class="hint err"></p>
       <p id="doneSpam" style="font-size:.8rem">Si el apoderado no ve el correo, debe revisar la carpeta de <b>spam</b> o correo no deseado.</p>
@@ -720,7 +752,7 @@
 
 <script src="js/cifrado.js?v=20261121"></script>
 <script src="js/llave-publica.js?v=20261121"></script>
-<script src="js/app.js?v=20261205"></script>
+<script src="js/app.js?v=20261206"></script>
 <script src="js/ui.js?v=20261121"></script>
 </body>
 </html>

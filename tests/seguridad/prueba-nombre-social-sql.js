@@ -34,7 +34,7 @@ const soc = v => ({ nombreSocial: v });
 (async () => {
   seccion('0) Producción ANTES de la migración 007: base de seguridad + 002 a 006, con la validación sin el campo');
   const esquema = fs.readFileSync(path.join(RAIZ, 'supabase/schema.sql'), 'utf8');
-  const anterior = esquema.replace("'nombre','nombreSocial','rut',", "'nombre','rut',");
+  const anterior = esquema.replace("'nombre','nombres','apellidoPaterno','apellidoMaterno','nombreSocial','rut',", "'nombre','rut',");
   if (anterior === esquema || anterior.includes('nombreSocial')) { registrar('(preparación) se pudo armar el esquema anterior', false, 'el esquema actual no tiene la forma esperada'); process.exit(1); }
   const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'soc-')), 'schema_anterior.sql'); fs.writeFileSync(tmp, anterior);
   const mig = n => path.join(RAIZ, 'supabase/migraciones', n);

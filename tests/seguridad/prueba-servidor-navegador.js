@@ -3,6 +3,7 @@
 // funciones SQL reales en un Postgres LOCAL. Un navegador (Chromium) usa la página como lo haría el personal y un apoderado.
 // Datos ficticios «TEST». No usa servicios reales. (El contenedor Docker en sí no se puede construir en este entorno.)
 // Uso: PGPORT=5499 node tests/seguridad/prueba-servidor-navegador.js
+const ayuda = require('./ayuda-formulario');
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
 const { Pool } = require('pg');
@@ -74,7 +75,7 @@ const entrar = async pg => { await pg.fill('#inputClaveInterna', FUNC); await pg
 const panel = async pg => { await pg.click('.admin-link'); await pg.fill('#inputClave', ENC); await pg.click('#ovClave .btn-pri'); await pg.waitForTimeout(900); };
 const enviar = async pg => { await pg.click('#ficha button[type=submit]'); await pg.waitForTimeout(1000); };
 async function llenar(pg, o) {
-  const set = (id, v) => pg.fill('#' + id, v);
+  const set = (id, v) => /_nombre$/.test(id) ? ayuda.llenaNombre(pg, '#' + id.replace(/_nombre$/, ''), v) : /_comuna$/.test(id) ? ayuda.llenaComuna(pg, '#' + id, v) : pg.fill('#' + id, v);
   await set('e_nombre', o.nombre); await set('e_rut', o.rut); await pg.press('#e_rut', 'Tab'); await set('e_fnac', '2010-05-10'); await set('e_dir', 'Calle Ficticia 123 TEST'); await set('e_comuna', 'Comuna TEST'); await set('e_nacionalidad', 'Chilena'); await set('e_cel', '+56 9 0000 0000');
   await set('e_procedencia', 'Colegio TEST'); await pg.selectOption('#e_cursoNuevo', o.curso);
   if (o.esp) await pg.selectOption('#e_especialidad', o.esp); if (o.mencion) await pg.selectOption('#e_mencion', o.mencion);
@@ -87,7 +88,7 @@ async function finalizar(pg) { await pg.evaluate(() => { window.print = () => {}
 
 (async () => {
   sec('0) Instalación (como en el contenedor de la base) y puesta en marcha de la API y del sitio');
-  for (const f of ['schema.sql', 'migraciones/002_matricula_multiple.sql', 'migraciones/003_cifrado.sql', 'migraciones/004_promedio_egreso_8vo.sql', 'migraciones/005_sin_detalle_sensible.sql', 'migraciones/006_especialidad.sql', 'migraciones/007_nombre_social.sql']) psql(path.join(RAIZ, 'supabase', f));
+  for (const f of ['schema.sql', 'migraciones/002_matricula_multiple.sql', 'migraciones/003_cifrado.sql', 'migraciones/004_promedio_egreso_8vo.sql', 'migraciones/005_sin_detalle_sensible.sql', 'migraciones/006_especialidad.sql', 'migraciones/007_nombre_social.sql', 'migraciones/008_nombres_separados.sql']) psql(path.join(RAIZ, 'supabase', f));
   await pool.query(`update public.config set modo_transicion = false, exigir_cifrado = false`);
   await pool.query(`update public.config set clave_interna_hash = extensions.crypt('${FUNC}', extensions.gen_salt('bf')), clave_hash = extensions.crypt('${ENC}', extensions.gen_salt('bf')), clave_script_hash = extensions.crypt('${SECRETO}', extensions.gen_salt('bf')) where id`);
   await pool.query('delete from public.intentos; delete from public.sesiones; delete from public.matriculas; delete from public.prematriculas');

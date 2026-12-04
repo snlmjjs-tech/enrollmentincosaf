@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { crearRpc } = require('./rpc-local');
+const ayuda = require('./ayuda-formulario');
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node22/lib/node_modules/playwright')); }
 
@@ -148,7 +149,7 @@ function servidorEstatico() {
     await pg.click('.card-btn:nth-child(2)');
     await pg.fill('#e_rut', '2179'); await pg.press('#e_rut', 'Tab'); await pg.waitForTimeout(300); await pg.check('#consent_datos');
     await pg.fill('#a_mail', 'apoderado@example.com');
-    ok('el truco 2179 rellena los datos de prueba', (await pg.inputValue('#e_nombre')) === 'Prueba de Matrículas');
+    ok('el truco 2179 rellena los datos de prueba', (await pg.inputValue('#e_nombre')) === 'Prueba Matrículas Demo');
     await pg.click('#ficha button[type=submit]'); await pg.waitForTimeout(900);
     ok('se generan los documentos (pantalla de impresión)', (await pantalla(pg)) === 'scr-memos');
     ok('se arman 6 hojas de impresión (3 autorizaciones + compromiso + consentimiento de datos + ficha)', (await pg.evaluate(() => document.querySelectorAll('#printArea .print-memo').length)) === 6);
@@ -156,7 +157,7 @@ function servidorEstatico() {
     await pg.click('#btnFinalizar'); await pg.waitForTimeout(1800);
     ok('la matrícula se finaliza y se muestra el comprobante', (await pantalla(pg)) === 'scr-done', await pantalla(pg));
     const guardada = (await db.admin(`select datos from public.matriculas order by created_at desc limit 1`)).rows[0]?.datos;
-    ok('la matrícula quedó guardada en la base', !!guardada && guardada.estudiante.nombre === 'Prueba de Matrículas');
+    ok('la matrícula quedó guardada en la base', !!guardada && guardada.estudiante.nombre === 'Prueba Matrículas Demo');
     ok('el correo se envió al script de Google', estado.correos.length === 1);
     const c = estado.correos[0] || {};
     ok('el envío NO lleva ningún secreto fijo ni texto libre; lleva el token de sesión', !('secreto' in c) && !('body' in c) && !('subject' in c) && /^[0-9a-f]{64}$/.test(c.token || ''));
@@ -286,7 +287,7 @@ function servidorEstatico() {
     // un apoderado que escribe HTML en un campo
     pg = await nuevaPagina(base + '/index.html?apoderado');
     await pg.click('.card-btn:nth-child(1)'); await pg.fill('#e_rut', '2179'); await pg.press('#e_rut', 'Tab');
-    await pg.fill('#e_nombre', 'Ana <b>Pérez</b>'); await pg.click('#ficha button[type=submit]'); await pg.waitForTimeout(900);
+    await ayuda.llenaNombre(pg, '#e', 'Ana <b>Pérez</b>'); await pg.click('#ficha button[type=submit]'); await pg.waitForTimeout(900);
     const detalle = await pg.textContent('#bannerDetalle');
     ok('1.ª capa: un campo con < o > se rechaza en el formulario con un mensaje claro (y no se guarda)', /Estudiante 1.*los símbolos < y > no están permitidos/.test(detalle) && (await pantalla(pg)) !== 'scr-codigo' && (await db.admin('select count(*)::int n from public.prematriculas')).rows[0].n === antesPre, detalle);
     // 2.ª capa: el servidor también lo rechaza si alguien se salta el formulario
@@ -301,7 +302,7 @@ function servidorEstatico() {
     await entrarPersonal(pg);
     await pg.evaluate(() => abrirCargarCodigo()); await pg.fill('#inputCodigo', ultimoCodigo.slice(0, 3).toLowerCase() + ' ' + ultimoCodigo.slice(3).toLowerCase());
     await pg.click('#btnBuscarCodigo'); await pg.waitForTimeout(900); await pg.evaluate(() => cerrar('ovAviso'));
-    ok('escribiendo el código en minúsculas y con espacio, carga los datos', (await pantalla(pg)) === 'scr-form' && (await pg.inputValue('#e_nombre')) === 'Prueba de Matrículas');
+    ok('escribiendo el código en minúsculas y con espacio, carga los datos', (await pantalla(pg)) === 'scr-form' && (await pg.inputValue('#e_nombre')) === 'Prueba Matrículas Demo');
     await pg.evaluate(() => abrirCargarCodigo()); await pg.fill('#inputCodigo', '7777'); await pg.click('#btnBuscarCodigo'); await pg.waitForTimeout(700);
     ok('un código inexistente avisa claramente (sin error técnico)', /no existe|No existe/.test(await pg.textContent('#avisoTexto')));
     await pg.context().close();

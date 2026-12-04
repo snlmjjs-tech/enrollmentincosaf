@@ -5,6 +5,7 @@
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
 const { crearRpc } = require('./rpc-local');
+const ayuda = require('./ayuda-formulario');
 const { crearRpcSync } = require('./rpc-sync');
 const { crearEntorno } = require('./apps-script-simulado');
 const { exigirBaseLocal } = require('./guardia-entorno');
@@ -74,7 +75,7 @@ const cerrarAviso = pg => pg.evaluate(() => cerrar('ovAviso'));
 const idE = (n, c) => '#' + (n === 1 ? 'e_' : `e${n}_`) + c;
 const gn = (n, g) => n === 1 ? g : g + n;
 async function llenarEst(pg, n, o) {
-  const f = (c, v) => pg.fill(idE(n, c), v);
+  const f = (c, v) => c === 'nombre' ? ayuda.llenaNombre(pg, idE(n, '').replace(/_$/, ''), v) : c === 'comuna' ? ayuda.llenaComuna(pg, idE(n, c), v) : pg.fill(idE(n, c), v);
   await radioPill(pg, `input[name=tipo_${n}][value=${o.tipo}]`);
   await f('nombre', o.nombre); await f('rut', o.rut); await pg.press(idE(n, 'rut'), 'Tab'); await f('fnac', '2012-05-10'); await f('dir', 'Calle Ficticia 123 TEST');
   await f('comuna', 'Comuna TEST'); await f('nacionalidad', 'Chilena'); await f('cel', '+56 9 0000 0000');
@@ -88,8 +89,8 @@ async function llenarEst(pg, n, o) {
   if (n > 1 && o.vive) await pg.selectOption(idE(n, 'vive'), o.vive);
 }
 async function llenarApoderado(pg, correo = DEST) {
-  await pg.fill('#a_nombre', 'Apoderado TEST'); await pg.fill('#a_rut', rut(22222222)); await pg.press('#a_rut', 'Tab'); await pg.fill('#a_edad', '40');
-  await pg.fill('#a_dir', 'Calle Ficticia 123 TEST'); await pg.fill('#a_comuna', 'Comuna TEST'); await pg.fill('#a_nacionalidad', 'Chilena'); await pg.fill('#a_cel', '+56 9 0000 0001');
+  await ayuda.llenaNombre(pg, '#a', 'Apoderado TEST'); await pg.fill('#a_rut', rut(22222222)); await pg.press('#a_rut', 'Tab'); await pg.fill('#a_edad', '40');
+  await pg.fill('#a_dir', 'Calle Ficticia 123 TEST'); await ayuda.llenaComuna(pg, '#a_comuna', 'Comuna TEST'); await pg.fill('#a_nacionalidad', 'Chilena'); await pg.fill('#a_cel', '+56 9 0000 0001');
   await pg.fill('#a_mail', correo); await pg.selectOption('#a_parentesco', { index: 1 }); await pg.check('#consent_datos'); if (await pg.isVisible('#consent_sens_wrap')) await pg.check('#consent_sensibles');
 }
 const enviar = async pg => { await pg.click('#ficha button[type=submit]'); await pg.waitForTimeout(900); };
@@ -180,7 +181,7 @@ const nFilas = pg => pg.evaluate(() => document.querySelectorAll('#tbodyAdmin tr
     sec('3) Editar, cambiar el N° de ficha, reenviar el correo y reimprimir sobre matrículas cifradas');
     await pp.click('#tbodyAdmin tr:first-child button[title="Editar matrícula"]'); await pp.waitForTimeout(800); await cerrarAviso(pp); await pp.waitForTimeout(300);
     ok('al editar se carga la ficha descifrada y NO se vuelve a pedir el consentimiento', await pant(pp) === 'scr-form' && (await pp.inputValue('#e_nombre')) === 'Ana TEST Uno' && await pp.isHidden('#fsPrivacidad'));
-    await pp.fill('#e_nombre', 'Ana TEST EDITADA'); estado.rpcs.length = 0; await pp.click('#ficha button[type=submit]'); await pp.waitForTimeout(1500);
+    await ayuda.llenaNombre(pp, '#e', 'Ana TEST EDITADA'); estado.rpcs.length = 0; await pp.click('#ficha button[type=submit]'); await pp.waitForTimeout(1500);
     ok('se guarda con el guardado cifrado y la base no ve el cambio', estado.rpcs.includes('actualizar_matricula_cifrada') && !estado.rpcs.includes('actualizar_matricula') && !(await db.admin('select datos::text t from public.matriculas')).rows.some(r => /EDITADA/.test(r.t)));
     await pp.evaluate(() => cerrar('ovAviso')); await pp.waitForTimeout(300);
     ok('el panel vuelve con el nombre nuevo (descifrado) y sigue desbloqueado', (await cuerpo(pp)).includes('Ana TEST EDITADA'));
