@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#f5f5f7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wdth,wght@75..125,400..800&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261204">
+<link rel="stylesheet" href="css/styles.css?v=20261205">
 <script src="vendor/supabase-js-2.118.0.min.js"></script>
 <script src="vendor/xlsx-0.18.5.full.min.js"></script>
 <script src="vendor/qrcode-1.0.0.js"></script>
@@ -533,6 +533,19 @@
 </main>
 
 <!-- ============ MODALES ============ -->
+<div class="overlay" id="ovMatriculador">
+  <div class="modal">
+    <h3>Firma de quien matricula</h3>
+    <p>Escribe el <b>nombre de la persona que realizó la matrícula</b>. Saldrá impreso en la ficha, junto a su línea de firma.</p>
+    <div class="field"><label for="inMatriculador">Nombre y apellido <span class="req">*</span></label>
+      <input type="text" id="inMatriculador" maxlength="80" autocomplete="off"></div>
+    <div class="hint" id="errMatriculador" style="color:var(--error)"></div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" data-click="cerrar" data-args='["ovMatriculador"]'>Cancelar</button>
+      <button class="btn btn-pri" data-click="confirmarMatriculador">Continuar e imprimir</button>
+    </div>
+  </div>
+</div>
 <div class="overlay" id="ovFirma">
   <div class="modal">
     <h3>Firma del apoderado</h3>
@@ -707,7 +720,7 @@
 
 <script src="js/cifrado.js?v=20261121"></script>
 <script src="js/llave-publica.js?v=20261121"></script>
-<script src="js/app.js?v=20261204"></script>
+<script src="js/app.js?v=20261205"></script>
 <script src="js/ui.js?v=20261121"></script>
 </body>
 </html>

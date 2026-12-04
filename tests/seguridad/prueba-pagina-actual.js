@@ -57,7 +57,7 @@ const ok = (n, c, d) => { if (c) { pasadas++; console.log(`  ✔ ${n}`); } else 
     await pg.click('.card-btn:nth-child(1)'); await pg.fill('#e_rut', '2179'); await pg.press('#e_rut', 'Tab'); await pg.fill('#a_mail', 'a@example.com');
     await pg.click('#ficha button[type=submit]'); await pg.waitForTimeout(900);
     ok('obtiene el folio y genera los documentos', (await pant(pg)) === 'scr-memos');
-    await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); }); await pg.waitForTimeout(700); await pg.click('#btnFinalizar'); await pg.waitForTimeout(1800);
+    await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); document.getElementById('inMatriculador').value='Ana Prueba'; confirmarMatriculador(); }); await pg.waitForTimeout(700); await pg.click('#btnFinalizar'); await pg.waitForTimeout(1800);
     ok('guarda la matrícula', (await pant(pg)) === 'scr-done' && (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n === antes + 1);
     ok('envía el correo con el formato que espera el script de Google actual', correos.length === 1 && 'secreto' in correos[0] && correos[0].body && correos[0].subject);
     await pg.evaluate(() => volverInicio()); await pg.click('.admin-link'); await pg.fill('#inputClave', 'clave-encargados-ficticia'); await pg.click('#ovClave .btn-pri'); await pg.waitForTimeout(900);
