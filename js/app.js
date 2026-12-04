@@ -133,13 +133,15 @@ fetch("nomina2026.json").then(r => r.ok ? r.json() : null).then(datos => {
   dl.replaceChildren(...Object.values(datos).map(a => el("option", { value: String(a.nombre ?? "") })));
 }).catch(err => console.error("Nómina 2026:", err));
 
-// Comunas de Chile (346): se eligen de una lista para evitar errores de tipeo
-const COMUNAS_CHILE = ["Algarrobo", "Alhué", "Alto Biobío", "Alto del Carmen", "Alto Hospicio", "Ancud", "Andacollo", "Angol", "Antofagasta", "Antuco", "Antártica", "Arauco", "Arica", "Aysén", "Buin", "Bulnes", "Cabildo", "Cabo de Hornos", "Cabrero", "Calama", "Calbuco", "Caldera", "Calera", "Calera de Tango", "Calle Larga", "Camarones", "Camiña", "Canela", "Carahue", "Cartagena", "Casablanca", "Castro", "Catemu", "Cauquenes", "Cañete", "Cerrillos", "Cerro Navia", "Chaitén", "Chanco", "Chañaral", "Chiguayante", "Chile Chico", "Chillán", "Chillán Viejo", "Chimbarongo", "Cholchol", "Chonchi", "Chépica", "Cisnes", "Cobquecura", "Cochamó", "Cochrane", "Codegua", "Coelemu", "Coihueco", "Coinco", "Colbún", "Colchane", "Colina", "Collipulli", "Coltauco", "Combarbalá", "Concepción", "Conchalí", "Concón", "Constitución", "Contulmo", "Copiapó", "Coquimbo", "Coronel", "Corral", "Coyhaique", "Cunco", "Curacautín", "Curacaví", "Curaco de Vélez", "Curanilahue", "Curarrehue", "Curepto", "Curicó", "Dalcahue", "Diego de Almagro", "Doñihue", "El Bosque", "El Carmen", "El Monte", "El Quisco", "El Tabo", "Empedrado", "Ercilla", "Estación Central", "Florida", "Freire", "Freirina", "Fresia", "Frutillar", "Futaleufú", "Futrono", "Galvarino", "General Lagos", "Gorbea", "Graneros", "Guaitecas", "Hijuelas", "Hualaihué", "Hualañé", "Hualpén", "Hualqui", "Huara", "Huasco", "Huechuraba", "Illapel", "Independencia", "Iquique", "Isla de Maipo", "Isla de Pascua", "Juan Fernández", "La Cisterna", "La Cruz", "La Estrella", "La Florida", "La Granja", "La Higuera", "La Ligua", "La Pintana", "La Reina", "La Serena", "La Unión", "Lago Ranco", "Lago Verde", "Laguna Blanca", "Laja", "Lampa", "Lanco", "Las Cabras", "Las Condes", "Lautaro", "Lebu", "Licantén", "Limache", "Linares", "Litueche", "Llaillay", "Llanquihue", "Lo Barnechea", "Lo Espejo", "Lo Prado", "Lolol", "Loncoche", "Longaví", "Lonquimay", "Los Andes", "Los Lagos", "Los Muermos", "Los Sauces", "Los Vilos", "Los Álamos", "Los Ángeles", "Lota", "Lumaco", "Machalí", "Macul", "Maipú", "Malloa", "Marchihue", "Mariquina", "María Elena", "María Pinto", "Maule", "Maullín", "Mejillones", "Melipeuco", "Melipilla", "Molina", "Monte Patria", "Mostazal", "Mulchén", "Máfil", "Nacimiento", "Nancagua", "Natales", "Navidad", "Negrete", "Ninhue", "Nogales", "Nueva Imperial", "O'Higgins", "Olivar", "Ollagüe", "Olmué", "Osorno", "Ovalle", "Padre Hurtado", "Padre Las Casas", "Paiguano", "Paillaco", "Paine", "Palena", "Palmilla", "Panguipulli", "Panquehue", "Papudo", "Paredones", "Parral", "Pedro Aguirre Cerda", "Pelarco", "Pelluhue", "Pemuco", "Pencahue", "Penco", "Peralillo", "Perquenco", "Petorca", "Peumo", "Peñaflor", "Peñalolén", "Pica", "Pichidegua", "Pichilemu", "Pinto", "Pirque", "Pitrufquén", "Placilla", "Portezuelo", "Porvenir", "Pozo Almonte", "Primavera", "Providencia", "Puchuncaví", "Pucón", "Pudahuel", "Puente Alto", "Puerto Montt", "Puerto Octay", "Puerto Varas", "Pumanque", "Punitaqui", "Punta Arenas", "Puqueldón", "Purranque", "Purén", "Putaendo", "Putre", "Puyehue", "Queilén", "Quellón", "Quemchi", "Quilaco", "Quilicura", "Quilleco", "Quillota", "Quillón", "Quilpué", "Quinchao", "Quinta de Tilcoco", "Quinta Normal", "Quintero", "Quirihue", "Rancagua", "Rauco", "Recoleta", "Renaico", "Renca", "Rengo", "Requínoa", "Retiro", "Rinconada", "Romeral", "Ránquil", "Río Bueno", "Río Claro", "Río Hurtado", "Río Ibáñez", "Río Negro", "Río Verde", "Saavedra", "Sagrada Familia", "Salamanca", "San Antonio", "San Bernardo", "San Carlos", "San Clemente", "San Esteban", "San Fabián", "San Felipe", "San Fernando", "San Gregorio", "San Ignacio", "San Javier", "San Joaquín", "San José de Maipo", "San Juan de la Costa", "San Miguel", "San Nicolás", "San Pablo", "San Pedro", "San Pedro de Atacama", "San Pedro de la Paz", "San Rafael", "San Ramón", "San Rosendo", "San Vicente", "Santa Bárbara", "Santa Cruz", "Santa Juana", "Santa María", "Santiago", "Santo Domingo", "Sierra Gorda", "Talagante", "Talca", "Talcahuano", "Taltal", "Temuco", "Teno", "Teodoro Schmidt", "Tierra Amarilla", "Tiltil", "Timaukel", "Tirúa", "Tocopilla", "Toltén", "Tomé", "Torres del Paine", "Tortel", "Traiguén", "Treguaco", "Tucapel", "Valdivia", "Vallenar", "Valparaíso", "Vichuquén", "Victoria", "Vicuña", "Vilcún", "Villa Alegre", "Villa Alemana", "Villarrica", "Vitacura", "Viña del Mar", "Yerbas Buenas", "Yumbel", "Yungay", "Zapallar", "Ñiquén", "Ñuñoa"];
-const LISTA_COMUNAS = COMUNAS_CHILE.slice().sort((a, b) => a.localeCompare(b, "es"));
-function llenarSelectComuna(sel){
-  sel.replaceChildren(el("option", { value: "", texto: "— Selecciona la comuna —" }), ...LISTA_COMUNAS.map(c => el("option", { value: c, texto: c })));
-}
-document.querySelectorAll("select.sel-comuna").forEach(llenarSelectComuna);
+// Comunas de la Región de O'Higgins (el colegio está en San Fernando): se escribe y se elige de la lista, sin errores de tipeo
+const COMUNAS_REGION = ["San Fernando", "Chépica", "Chimbarongo", "Codegua", "Coinco", "Coltauco", "Doñihue", "Graneros", "La Estrella", "Las Cabras", "Litueche", "Lolol", "Machalí", "Malloa", "Marchihue", "Mostazal", "Nancagua", "Navidad", "Olivar", "Palmilla", "Paredones", "Peralillo", "Peumo", "Pichidegua", "Pichilemu", "Placilla", "Pumanque", "Quinta de Tilcoco", "Rancagua", "Rengo", "Requínoa", "San Vicente", "Santa Cruz"];
+const sinTildes = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
+// Devuelve el nombre oficial de la comuna si lo escrito coincide (sin importar mayúsculas ni tildes), o "" si no es de la lista
+function comunaOficial(txt){ const k = sinTildes(txt); return COMUNAS_REGION.find(c => sinTildes(c) === k) || ""; }
+document.getElementById("listaComunas").replaceChildren(...COMUNAS_REGION.map(c => el("option", { value: c })));
+document.addEventListener("change", ev => {
+  if (/^(e\d*|a|s)_comuna$/.test(ev.target.id || "")){ const o = comunaOficial(ev.target.value); if (o) ev.target.value = o; }
+});
 // Asigna un valor a un campo; si es una lista de comunas y el valor no está (datos antiguos), lo agrega para no perderlo
 function ponerValor(campo, val){
   val = val || "";
@@ -542,7 +544,7 @@ function validarEstudiante(n){
   chk("rut", "RUT", !rutValido(v("rut")));
   chk("fnac", "Fecha de nacimiento", !v("fnac"));
   chk("dir", "Dirección", !v("dir"));
-  chk("comuna", "Comuna", !v("comuna"));
+  chk("comuna", "Comuna (elige una de la lista)", !comunaOficial(v("comuna")));
   chk("nacionalidad", "Nacionalidad", !v("nacionalidad"));
   chk("cel", "Celular", !v("cel"));
   if (tipo === "nuevo"){
@@ -586,7 +588,7 @@ function validarFicha(){
   chk("a_rut", "RUT", !rutValido(v("a_rut")), malosA);
   chk("a_edad", "Edad", !v("a_edad"), malosA);
   chk("a_dir", "Dirección", !v("a_dir"), malosA);
-  chk("a_comuna", "Comuna", !v("a_comuna"), malosA);
+  chk("a_comuna", "Comuna (elige una de la lista)", !comunaOficial(v("a_comuna")), malosA);
   chk("a_nacionalidad", "Nacionalidad", !v("a_nacionalidad"), malosA);
   chk("a_cel", "Celular", !v("a_cel"), malosA);
   chk("a_parentesco", "Parentesco", !v("a_parentesco"), malosA);
@@ -606,7 +608,7 @@ function validarFicha(){
     chk("s_rut", "RUT", !rutValido(v("s_rut")), malosS);
     chk("s_edad", "Edad", !v("s_edad"), malosS);
     chk("s_dir", "Dirección", !v("s_dir"), malosS);
-    chk("s_comuna", "Comuna", !v("s_comuna"), malosS);
+    chk("s_comuna", "Comuna (elige una de la lista)", !comunaOficial(v("s_comuna")), malosS);
     chk("s_nacionalidad", "Nacionalidad", !v("s_nacionalidad"), malosS);
     chk("s_cel", "Celular", !v("s_cel"), malosS);
     chk("s_parentesco", "Parentesco", !v("s_parentesco"), malosS);
@@ -644,7 +646,7 @@ function leerEstudiante(n){
     tipo,
     estudiante: {
       nombre: componerNombre(eid(n, "nombre").replace(/_nombre$/, "")), nombres: v("nombres"), apellidoPaterno: v("apPat"), apellidoMaterno: v("apMat"), nombreSocial: $(eid(n, "tieneSocial")).checked ? v("nombreSocial") : "", rut: v("rut"), fnac: v("fnac"), direccion: v("dir"),
-      comuna: v("comuna"), nacionalidad: v("nacionalidad"),
+      comuna: comunaOficial(v("comuna")) || v("comuna"), nacionalidad: v("nacionalidad"),
       celular: v("cel"), correo: v("mail"),
       procedencia: tipo==="nuevo" ? v("procedencia") : "",
       promedio8: tipo==="nuevo" ? (parsePromedio(v("prom8")).valor || "") : "",
@@ -660,14 +662,14 @@ function leerEstudiante(n){
 function leerApoderado(){
   const v = id => document.getElementById(id).value.trim();
   const radio = n => document.querySelector(`input[name="${n}"]:checked`)?.value || "";
-  return { nombre: componerNombre("a"), nombres: v("a_nombres"), apellidoPaterno: v("a_apPat"), apellidoMaterno: v("a_apMat"), rut: v("a_rut"), edad: v("a_edad"), direccion: v("a_dir"), comuna: v("a_comuna"), nacionalidad: v("a_nacionalidad"), celular: v("a_cel"), correo: v("a_mail"),
+  return { nombre: componerNombre("a"), nombres: v("a_nombres"), apellidoPaterno: v("a_apPat"), apellidoMaterno: v("a_apMat"), rut: v("a_rut"), edad: v("a_edad"), direccion: v("a_dir"), comuna: comunaOficial(v("a_comuna")) || v("a_comuna"), nacionalidad: v("a_nacionalidad"), celular: v("a_cel"), correo: v("a_mail"),
     parentesco: v("a_parentesco"), viveConEstudiante: radio("a_vive"), nivelEducacional: v("a_nivel"),
     situacionLaboral: v("a_laboral"), lugarTrabajo: v("a_laboral").startsWith("Trabaja") ? radio("a_lugar") : "" };
 }
 function leerSuplente(){
   const v = id => document.getElementById(id).value.trim();
   const radio = n => document.querySelector(`input[name="${n}"]:checked`)?.value || "";
-  return radio("sup")==="si" ? { nombre: componerNombre("s"), nombres: v("s_nombres"), apellidoPaterno: v("s_apPat"), apellidoMaterno: v("s_apMat"), rut: v("s_rut"), edad: v("s_edad"), direccion: v("s_dir"), comuna: v("s_comuna"), nacionalidad: v("s_nacionalidad"), celular: v("s_cel"), correo: v("s_mail"), parentesco: v("s_parentesco"), viveConEstudiante: radio("s_vive") } : null;
+  return radio("sup")==="si" ? { nombre: componerNombre("s"), nombres: v("s_nombres"), apellidoPaterno: v("s_apPat"), apellidoMaterno: v("s_apMat"), rut: v("s_rut"), edad: v("s_edad"), direccion: v("s_dir"), comuna: comunaOficial(v("s_comuna")) || v("s_comuna"), nacionalidad: v("s_nacionalidad"), celular: v("s_cel"), correo: v("s_mail"), parentesco: v("s_parentesco"), viveConEstudiante: radio("s_vive") } : null;
 }
 // Ficha de UN estudiante (estudiante 1): la usan la edición desde el panel y la pre-matrícula individual
 function recolectarDatos(){
