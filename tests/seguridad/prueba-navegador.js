@@ -52,7 +52,7 @@ function servidorEstatico() {
 
   const { s: servidor, puerto } = await servidorEstatico();
   const base = `http://127.0.0.1:${puerto}`;
-  const navegador = await chromium.launch();
+  const navegador = await ayuda.sinMayusculas(await chromium.launch());
 
   const estado = { correos: [], violacionesCSP: [], erroresPagina: [], consultas: [], falloInterno: false };
   async function nuevaPagina(url, { descargas = false } = {}) {

@@ -84,7 +84,7 @@ async function llenarEst(pg, n, o) {
   await radioPill(pg, `input[name=${gn(n, 'rep')}][value=no]`);
   await radioPill(pg, `input[name=${gn(n, 'pie')}][value=${o.pie || 'no'}]`);
   if (o.pie === 'si') { await f('pieDiag', 'Diagnóstico TEST'); await radioPill(pg, `input[name=${gn(n, 'pieDoc')}][value=si]`); }
-  await radioPill(pg, `input[name=${gn(n, 'salud')}][value=no]`);
+  await radioPill(pg, `input[name=${gn(n, 'salud')}][value=no]`); await radioPill(pg, `input[name=${gn(n, 'rel')}][value=no]`);
   if (n > 1 && o.parentesco) await pg.selectOption(idE(n, 'parentesco'), o.parentesco);
   if (n > 1 && o.vive) await pg.selectOption(idE(n, 'vive'), o.vive);
 }
@@ -123,7 +123,7 @@ const nFilas = pg => pg.evaluate(() => document.querySelectorAll('#tbodyAdmin tr
   await db.admin(`delete from public.matriculas; delete from public.solicitudes; delete from public.prematriculas`);
   const k = await C.crearLlaveColegio(CLAVE_LLAVE); PUBLICA = k.publica; ARCHIVO = k.archivo;
   const RUTA = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cifrado-nav-')), 'llave-del-colegio.json'); fs.writeFileSync(RUTA, JSON.stringify(ARCHIVO));
-  const srv = await servir(); base = `http://127.0.0.1:${srv.address().port}`; navegador = await chromium.launch();
+  const srv = await servir(); base = `http://127.0.0.1:${srv.address().port}`; navegador = await ayuda.sinMayusculas(await chromium.launch());
   gs = crearEntorno({ codigo: CODIGO, props: PROPS, sync });
   const cspMalas = [];
 

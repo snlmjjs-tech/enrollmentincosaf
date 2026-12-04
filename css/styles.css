@@ -314,3 +314,8 @@ ol.compromisos li{margin-bottom:8px}
 /* Casilla "tiene nombre social": alineada con el texto */
 .field .consent-check{align-items:center;gap:10px;font-size:.92rem;font-weight:600;margin:0}
 .field .consent-check input{width:20px;height:20px;margin:0;flex:none}
+
+/* Todo en mayúsculas en el formulario (el correo y el celular no cambian) */
+#ficha input[type=text], #ficha textarea{text-transform:uppercase}
+#ficha input::placeholder, #ficha textarea::placeholder{text-transform:none}
+.nota-mayus{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:#fff7e0;border:1px solid #f0d890;font-size:.9rem}

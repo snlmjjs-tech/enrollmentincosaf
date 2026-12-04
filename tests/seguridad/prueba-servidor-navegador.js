@@ -80,7 +80,7 @@ async function llenar(pg, o) {
   await set('e_procedencia', 'Colegio TEST'); await pg.selectOption('#e_cursoNuevo', o.curso);
   if (o.esp) await pg.selectOption('#e_especialidad', o.esp); if (o.mencion) await pg.selectOption('#e_mencion', o.mencion);
   await radio(pg, 'rep', 'no'); await radio(pg, 'pie', o.pie || 'no'); if (o.pie === 'si') { await set('e_pieDiag', 'DIAGNOSTICO-SECRETO'); await radio(pg, 'pieDoc', 'si'); }
-  await radio(pg, 'salud', 'no');
+  await radio(pg, 'rel', 'no'); await radio(pg, 'salud', 'no');
   await set('a_nombre', 'Apoderado TEST'); await set('a_rut', o.rutA); await pg.press('#a_rut', 'Tab'); await set('a_edad', '40'); await set('a_dir', 'Calle Ficticia 123 TEST'); await set('a_comuna', 'Comuna TEST'); await set('a_nacionalidad', 'Chilena'); await set('a_cel', '+56 9 0000 0001'); await set('a_mail', o.mailA || '');
   await pg.selectOption('#a_parentesco', { index: 1 }); await pg.check('#consent_datos'); if (o.pie === 'si') await pg.check('#consent_sensibles'); await pg.selectOption('#a_nivel', { index: 1 }); await pg.selectOption('#a_laboral', { index: 1 });
 }
@@ -88,7 +88,7 @@ async function finalizar(pg) { await pg.evaluate(() => { window.print = () => {}
 
 (async () => {
   sec('0) Instalación (como en el contenedor de la base) y puesta en marcha de la API y del sitio');
-  for (const f of ['schema.sql', 'migraciones/002_matricula_multiple.sql', 'migraciones/003_cifrado.sql', 'migraciones/004_promedio_egreso_8vo.sql', 'migraciones/005_sin_detalle_sensible.sql', 'migraciones/006_especialidad.sql', 'migraciones/007_nombre_social.sql', 'migraciones/008_nombres_separados.sql']) psql(path.join(RAIZ, 'supabase', f));
+  for (const f of ['schema.sql', 'migraciones/002_matricula_multiple.sql', 'migraciones/003_cifrado.sql', 'migraciones/004_promedio_egreso_8vo.sql', 'migraciones/005_sin_detalle_sensible.sql', 'migraciones/006_especialidad.sql', 'migraciones/007_nombre_social.sql', 'migraciones/008_nombres_separados.sql', 'migraciones/009_religion.sql']) psql(path.join(RAIZ, 'supabase', f));
   await pool.query(`update public.config set modo_transicion = false, exigir_cifrado = false`);
   await pool.query(`update public.config set clave_interna_hash = extensions.crypt('${FUNC}', extensions.gen_salt('bf')), clave_hash = extensions.crypt('${ENC}', extensions.gen_salt('bf')), clave_script_hash = extensions.crypt('${SECRETO}', extensions.gen_salt('bf')) where id`);
   await pool.query('delete from public.intentos; delete from public.sesiones; delete from public.matriculas; delete from public.prematriculas');
@@ -97,7 +97,7 @@ async function finalizar(pg) { await pg.evaluate(() => { window.print = () => {}
   const appjs = fs.readFileSync(path.join(sitio, 'js/app.js'), 'utf8'), html = fs.readFileSync(path.join(sitio, 'index.html'), 'utf8');
   ok('la página queda apuntando a su propio dominio y sin ninguna referencia a Supabase', /const SUPABASE_URL = location\.origin;/.test(appjs) && !/supabase\.co/.test(appjs + html));
   gs = crearEntorno({ codigo: CODIGO, props: PROPS, sync });
-  navegador = await chromium.launch();
+  navegador = await ayuda.sinMayusculas(await chromium.launch());
 
   sec('1) Personal de mesón: ingresa con su clave y matricula (3° Medio, Administración no pide mención)');
   let pg = await abrir(base, '/index.html');
