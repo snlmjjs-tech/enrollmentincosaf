@@ -137,16 +137,26 @@ fetch("nomina2026.json").then(r => r.ok ? r.json() : null).then(datos => {
 const COMUNAS_REGION = ["San Fernando", "Chépica", "Chimbarongo", "Codegua", "Coinco", "Coltauco", "Doñihue", "Graneros", "La Estrella", "Las Cabras", "Litueche", "Lolol", "Machalí", "Malloa", "Marchihue", "Mostazal", "Nancagua", "Navidad", "Olivar", "Palmilla", "Paredones", "Peralillo", "Peumo", "Pichidegua", "Pichilemu", "Placilla", "Pumanque", "Quinta de Tilcoco", "Rancagua", "Rengo", "Requínoa", "San Vicente", "Santa Cruz"];
 const sinTildes = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
 // Devuelve el nombre oficial de la comuna si lo escrito coincide (sin importar mayúsculas ni tildes), o "" si no es de la lista
-function comunaOficial(txt){ const k = sinTildes(txt); return COMUNAS_REGION.find(c => sinTildes(c) === k) || ""; }
+function comunaOficial(txt){ const k = sinTildes(txt), c = COMUNAS_REGION.find(c => sinTildes(c) === k); return c ? (window.FORZAR_MAYUSCULAS === false ? c : c.toUpperCase()) : ""; }
 document.getElementById("listaComunas").replaceChildren(...COMUNAS_REGION.map(c => el("option", { value: c })));
 document.addEventListener("change", ev => {
   if (/^(e\d*|a|s)_comuna$/.test(ev.target.id || "")){ const o = comunaOficial(ev.target.value); if (o) ev.target.value = o; }
 });
+// Todo se escribe en MAYÚSCULAS (texto del formulario; el correo y el celular no cambian)
+const mayusActivas = () => window.FORZAR_MAYUSCULAS !== false;
+function aMayusculas(campo){
+  if (!mayusActivas() || !(campo.tagName === "TEXTAREA" || campo.type === "text")) return;
+  const v = campo.value, u = v.toUpperCase();
+  if (v !== u){ const a = campo.selectionStart, b = campo.selectionEnd; campo.value = u; try{ campo.setSelectionRange(a, b); }catch(e){} }
+}
+document.getElementById("ficha").addEventListener("input", ev => aMayusculas(ev.target));
+const todoMayusculas = () => document.querySelectorAll("#ficha input[type=text], #ficha textarea").forEach(aMayusculas);
 // Asigna un valor a un campo; si es una lista de comunas y el valor no está (datos antiguos), lo agrega para no perderlo
 function ponerValor(campo, val){
   val = val || "";
   if (campo.tagName === "SELECT" && val && ![...campo.options].some(o => o.value === val)) campo.append(el("option", { value: val, texto: val }));
   campo.value = val;
+  aMayusculas(campo);
 }
 // Nombres y apellidos por separado; el nombre completo («nombre») se compone solo y es el que usan el resto de las pantallas
 function componerNombre(pref){
@@ -345,7 +355,7 @@ function crearBloqueEstudiante(n){
   c.querySelectorAll(".solo-primero").forEach(d => d.remove());
   c.querySelectorAll("[id]").forEach(x => { x.id = x.id.replace(/^e_/, `e${n}_`).replace(/^sub_(rep|pie|salud)$/, `sub_$1${n}`); });
   c.querySelectorAll("input[name]").forEach(x => {
-    if (/^(rep|pie|pieDoc|salud)$/.test(x.name)) x.name += n;
+    if (/^(rep|pie|pieDoc|salud|rel)$/.test(x.name)) x.name += n;
     else if (x.name === "tipo_1") x.name = "tipo_" + n;
   });
   c.querySelectorAll("[data-args]").forEach(x => {
@@ -504,7 +514,7 @@ function llenarDatosPrueba(){
   set("e_cel","393893"); set("e_mail","");
   if (tipoEstudiante==="nuevo"){ set("e_procedencia","Colegio de Prueba"); set("e_prom8","5,8"); }
   else { set("e_cursoAnt","1° Medio"); set("e_letraAnt","A"); }
-  ["rep","pie","salud"].forEach(g=>{ setRadio(g,"no"); toggleSub(g); });
+  ["rep","pie","salud"].forEach(g=>{ setRadio(g,"no"); toggleSub(g); }); setRadio("rel","no");
   set("e_obs","Matrícula de prueba — borrar");
   set("a_nombres","Apoderado"); set("a_apPat","de"); set("a_apMat","Prueba"); componerNombre("a"); set("a_rut","12.345.678-5"); set("a_edad","40");
   set("a_dir","Calle de Prueba 393"); set("a_comuna","San Fernando"); set("a_nacionalidad","Chilena");
@@ -561,6 +571,7 @@ function validarEstudiante(n){
   grupo(gname(n, "rep"), "¿Ha repetido algún curso?");
   grupo(gname(n, "pie"), "PIE");
   grupo(gname(n, "salud"), "¿Problema de salud?");
+  grupo(gname(n, "rel"), "Religión (Sí o No)");
   const radio = g => document.querySelector(`input[name="${gname(n, g)}"]:checked`)?.value;
   if (radio("rep") === "si"){
     chk("repCurso", "Curso que repitió", !v("repCurso"));
@@ -654,7 +665,7 @@ function leerEstudiante(n){
       especialidad: v("especialidad"), mencion: v("mencion"),
       repitencia: radio("rep"), repCurso: v("repCurso"), repAnio: v("repAnio"),
       pie: radio("pie"), pieDiagnostico: v("pieDiag"), pieDocumentacion: radio("pieDoc"),
-      salud: radio("salud"), saludDetalle: v("saludDet"),
+      salud: radio("salud"), saludDetalle: v("saludDet"), religion: radio("rel"),
       observaciones: v("obs")
     }
   };
@@ -709,6 +720,7 @@ function nuevoUuid(){
 }
 
 document.getElementById("ficha").addEventListener("submit", async e=>{
+  todoMayusculas();
   e.preventDefault();
   const val = validarFicha();
   if (!val.ok){
@@ -894,7 +906,7 @@ function llenarEstudiante(n, x){
   const g = gname;
   setRadio(g(n,"rep"), E.repitencia); toggleSub(g(n,"rep")); set("repCurso", E.repCurso); set("repAnio", E.repAnio);
   setRadio(g(n,"pie"), E.pie); toggleSub(g(n,"pie")); set("pieDiag", E.pieDiagnostico); setRadio(g(n,"pieDoc"), E.pieDocumentacion);
-  setRadio(g(n,"salud"), E.salud); toggleSub(g(n,"salud")); set("saludDet", E.saludDetalle);
+  setRadio(g(n,"salud"), E.salud); toggleSub(g(n,"salud")); set("saludDet", E.saludDetalle); setRadio(g(n,"rel"), E.religion);
   if (n !== 1){ $(eid(n, "parentesco")).value = x.parentesco || ""; $(eid(n, "vive")).value = x.viveConEstudiante || ""; const v = $(`est${n}_vista`); if (v) v.textContent = E.nombre || ""; }
 }
 function llenarFicha(d, mensaje){
@@ -1066,6 +1078,7 @@ function fichaAntecedentesInterior(f){
       ${E.pie==="si" ? h`${filaDato("Documentación PIE", E.pieDocumentacion==="si" ? "Entregada" : "Pendiente de entregar")}${filaDato("Diagnóstico", E.pieDiagnostico || "No se guarda en el sistema")}` : ""}
       ${filaDato("Problema de salud", E.salud==="si" ? "Sí" : E.salud==="no" ? "No" : "")}
       ${E.salud==="si" ? filaDato("Detalle de salud", E.saludDetalle || "No se guarda en el sistema") : ""}
+      ${filaDato("Opta por religión (asignatura)", E.religion==="si" ? "Sí" : E.religion==="no" ? "No" : "")}
     </div>
     <h3 class="ficha-subtitulo">Apoderado titular</h3>
     <div class="ficha-datos">
@@ -1791,7 +1804,7 @@ function filasParaExcel(lista){
     "Colegio procedencia": r.estudiante.procedencia, "Promedio egreso 8° básico": r.estudiante.promedio8 || "", "Curso 2027": r.estudiante.cursoMatricula || r.estudiante.cursoAnterior || "", "Especialidad": r.estudiante.especialidad || "", "Mención": r.estudiante.mencion || "",
     "Repitencia": r.estudiante.repitencia, "Curso repetido": r.estudiante.repCurso, "Año repetido": r.estudiante.repAnio,
     "PIE": r.estudiante.pie, "Documentación PIE": r.estudiante.pieDocumentacion,
-    "Problema de salud": r.estudiante.salud,
+    "Problema de salud": r.estudiante.salud, "Opta por religión": r.estudiante.religion || "",
     "Observaciones": r.estudiante.observaciones,
     "Apoderado titular": r.apoderado.nombre, "RUT apoderado": r.apoderado.rut,
     "Edad apoderado": r.apoderado.edad, "Dirección apoderado": r.apoderado.direccion,

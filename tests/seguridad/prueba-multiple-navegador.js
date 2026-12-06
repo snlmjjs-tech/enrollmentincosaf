@@ -80,7 +80,7 @@ async function llenarEst(pg, n, o) {
   await radioPill(pg, `input[name=${gn(n, 'rep')}][value=no]`);
   await radioPill(pg, `input[name=${gn(n, 'pie')}][value=${o.pie || 'no'}]`);
   if (o.pie === 'si') { await f('pieDiag', 'Diagnóstico TEST'); await radioPill(pg, `input[name=${gn(n, 'pieDoc')}][value=si]`); }
-  await radioPill(pg, `input[name=${gn(n, 'salud')}][value=no]`);
+  await radioPill(pg, `input[name=${gn(n, 'salud')}][value=no]`); await radioPill(pg, `input[name=${gn(n, 'rel')}][value=no]`);
   if (n > 1 && o.parentesco) await pg.selectOption(idE(n, 'parentesco'), o.parentesco);
   if (n > 1 && o.vive) await pg.selectOption(idE(n, 'vive'), o.vive);
 }
@@ -110,7 +110,7 @@ const H = [
   for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql']) execFileSync('psql', ['-h', '127.0.0.1', '-p', PUERTO, '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
   await db.admin(`update public.config set modo_transicion=false; update public.config set clave_script_hash = extensions.crypt('${SECRETO}', extensions.gen_salt('bf')) where id; delete from public.intentos; delete from public.sesiones`);
   await db.admin(`delete from public.matriculas; delete from public.solicitudes; delete from public.prematriculas`);   // base local desechable: arranca vacía
-  const srv = await servir(); base = `http://127.0.0.1:${srv.address().port}`; navegador = await chromium.launch();
+  const srv = await servir(); base = `http://127.0.0.1:${srv.address().port}`; navegador = await ayuda.sinMayusculas(await chromium.launch());
   gs = crearEntorno({ codigo: CODIGO, props: PROPS, sync });
 
   try {
@@ -165,7 +165,7 @@ const H = [
     await capturar(pg, 'validacion_multiple');
     await pg.fill('#e2_rut', H[1].rut); await pg.fill('#e3_rut', H[1].rut); await pg.press('#e3_rut', 'Tab');
     await ayuda.llenaNombre(pg, '#e3', 'Otro'); await pg.fill('#e3_fnac', '2012-01-01'); await pg.fill('#e3_dir', 'x'); await ayuda.llenaComuna(pg, '#e3_comuna', 'x'); await pg.fill('#e3_nacionalidad', 'x'); await pg.fill('#e3_cel', '1'); await pg.fill('#e3_procedencia', 'x');
-    for (const g of ['rep', 'pie', 'salud']) await radioPill(pg, `input[name=${g}3][value=no]`);
+    for (const g of ['rep', 'pie', 'salud', 'rel']) await radioPill(pg, `input[name=${g}3][value=no]`);
     await enviar(pg);
     ok('el mismo RUT en dos estudiantes de la solicitud se rechaza nombrando al estudiante', (await pant(pg)) === 'scr-form' && (await pg.evaluate(() => [...document.querySelectorAll('#bannerDetalle li')].map(l => l.textContent).join('|'))).includes('RUT está repetido'));
     await pg.context().close();

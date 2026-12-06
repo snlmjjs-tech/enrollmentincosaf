@@ -346,7 +346,7 @@ begin
   perform public._validar_seccion('estudiante', e, array[
     'nombre','nombres','apellidoPaterno','apellidoMaterno','nombreSocial','rut','fnac','direccion','comuna','nacionalidad','celular','correo','procedencia','promedio8',
     'cursoMatricula','especialidad','mencion','repitencia','repCurso','repAnio','pie','pieDiagnostico','pieDocumentacion',
-    'salud','saludDetalle','observaciones']);
+    'salud','saludDetalle','religion','observaciones']);
   -- Promedio de egreso de 8° básico (opcional): una nota de 1,0 a 7,0, con coma y hasta 2 decimales
   if coalesce(e->>'promedio8', '') <> '' then
     if e->>'promedio8' !~ '^[1-7](,[0-9]{1,2})?$' or replace(e->>'promedio8', ',', '.')::numeric > 7 then
@@ -394,7 +394,7 @@ begin
       raise exception 'dato_invalido: la edad del apoderado no es válida';
     end if;
   end loop;
-  foreach f in array array[e->>'repitencia', e->>'pie', e->>'pieDocumentacion', e->>'salud', a->>'viveConEstudiante', s->>'viveConEstudiante'] loop
+  foreach f in array array[e->>'repitencia', e->>'pie', e->>'pieDocumentacion', e->>'salud', e->>'religion', a->>'viveConEstudiante', s->>'viveConEstudiante'] loop
     if coalesce(f, '') not in ('', 'si', 'no') then
       raise exception 'dato_invalido: una opción de sí/no no es válida';
     end if;

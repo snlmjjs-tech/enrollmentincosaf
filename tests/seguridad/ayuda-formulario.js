@@ -12,4 +12,11 @@ async function llenaComuna(p, sel, valor) {
   const ok = ['San Fernando', 'Chimbarongo', 'Nancagua', 'Placilla', 'Santa Cruz', 'Rancagua'].includes(valor);
   await p.fill(sel, ok ? valor : 'San Fernando');
 }
-module.exports = { llenaNombre, llenaComuna };
+// Las demás pruebas escriben texto en minúsculas y mayúsculas mezcladas: se desactiva solo el forzado a MAYÚSCULAS de la página
+function sinMayusculas(nav) {
+  const nc = nav.newContext.bind(nav);
+  nav.newContext = async o => { const c = await nc(o); await c.addInitScript(() => { window.FORZAR_MAYUSCULAS = false; }); return c; };
+  nav.newPage = async o => (await nav.newContext(o)).newPage();
+  return nav;
+}
+module.exports = { llenaNombre, llenaComuna, sinMayusculas };
