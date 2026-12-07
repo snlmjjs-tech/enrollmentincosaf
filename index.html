@@ -57,6 +57,16 @@
   </section>
 
   <section id="scr-home" class="screen">
+    <section class="box-panel" id="boxPanel" aria-label="Mi box (sistema de turnos)">
+      <div class="bp-head">
+        <label for="boxMeson">Mi box</label>
+        <select id="boxMeson" data-change="guardarBoxMeson"></select>
+        <span class="bp-badge" id="boxBadge">—</span>
+      </div>
+      <div class="bp-turno" id="boxTurno" role="status" aria-live="polite"></div>
+      <div class="bp-acciones" id="boxAcciones"></div>
+      <div class="bp-msg" id="boxEstado" role="status" aria-live="polite"></div>
+    </section>
     <div class="hero">
       <span class="eyebrow">✦ Año escolar 2027</span>
       <h2>Matrícula escolar 2027</h2>
@@ -78,14 +88,7 @@
       <button class="btn btn-gold" data-click="abrirCargarCodigo">🔑 Cargar pre-matrícula con código</button>
       <button class="btn btn-ghost" data-click="mostrarQR">📱 Código QR para apoderados</button>
     </div>
-    <div class="box-row" role="group" aria-label="Aviso al sistema de turnos">
-      <label for="boxMeson">Mi box</label>
-      <select id="boxMeson" data-change="guardarBoxMeson"></select>
-      <button class="btn btn-gold" data-click="marcarBox" data-args='[true]'>✔ DISPONIBLE</button>
-      <button class="btn btn-ghost" data-click="marcarBox" data-args='[false]'>Ocupado</button>
-      <span id="boxEstado" role="status" aria-live="polite"></span>
-    </div>
-    <a class="btn btn-ghost link-turnos" href="https://instituto-comercial.github.io/turnos-/#box" target="_blank" rel="noopener">🎫 Ir al sistema de turnos</a>
+    <a class="btn btn-ghost link-turnos" href="https://instituto-comercial.github.io/turnos-/#pantalla" target="_blank" rel="noopener">🎫 Ver pantalla de turnos</a>
     <button class="admin-link" data-click="pedirClaveAdmin">Panel de matrículas registradas (encargados)</button>
     <button class="admin-link" id="btnSalir" data-click="cerrarAcceso">Cerrar acceso</button>
   </section>
@@ -771,7 +774,7 @@
 
 <script src="js/cifrado.js?v=20261121"></script>
 <script src="js/llave-publica.js?v=20261121"></script>
-<script src="js/app.js?v=20261211"></script>
+<script src="js/app.js?v=20261212"></script>
 <script src="js/ui.js?v=20261121"></script>
 </body>
 </html>
