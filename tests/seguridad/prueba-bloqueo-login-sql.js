@@ -69,6 +69,20 @@ const sep = (e, a, su) => (p) => { Object.assign(p.estudiante, e || {}); Object.
   await db.admin("delete from public.intentos where ambito = 'login'");
   ok('«delete from public.intentos where ambito = login» libera a quien estaba bloqueado', (await mal()).motivo === 'clave');
 
+  seccion('4) Migración 011: el bloqueo dura 5 minutos');
+  try { psql(mig('011_bloqueo_5_minutos.sql')); psql(mig('011_bloqueo_5_minutos.sql')); registrar('la migración 011 se aplica (y se puede repetir)', true); } catch (e) { registrar('la migración 011 se aplica', false, e.stderr.toString().slice(0, 400)); process.exit(1); }
+  await db.admin("delete from public.intentos where ambito = 'login'");
+  for (let i = 0; i < 10; i++) await mal();
+  const bl = await mal();
+  ok('tras 10 claves incorrectas se bloquea y el aviso dice 5 minutos', bl.motivo === 'bloqueado' && bl.espera_minutos === 5, JSON.stringify(bl));
+  await db.admin("update public.intentos set momento = now() - interval '6 minutes' where ambito = 'login'");
+  ok('pasados 6 minutos ya no está bloqueado', (await mal()).motivo === 'clave');
+  await db.admin("delete from public.intentos where ambito = 'login'");
+  for (let i = 0; i < 10; i++) await mal();
+  await db.admin("update public.intentos set momento = now() - interval '4 minutes' where ambito = 'login'");
+  ok('a los 4 minutos todavía sigue bloqueado', (await mal()).motivo === 'bloqueado');
+  await falla('la versión antigua (verificar_clave) también dice 5 minutos', db.rpc('verificar_clave', { p_clave: 'x' }, B), /Espera 5 minutos/);
+
   console.log(`\nResultado: ${pasadas} pruebas correctas, ${falladas} fallidas`);
   await db.cerrar();
   process.exit(falladas ? 1 : 0);

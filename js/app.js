@@ -1438,7 +1438,7 @@ async function validarClave(){
   try{
     const r = await rpc("iniciar_sesion", { p_clave: clave, p_rol: "admin" });
     if (!r || !r.ok){
-      if (r && r.motivo === "bloqueado") aviso("Demasiados intentos", "Se registraron demasiados intentos fallidos desde esta conexión. Espera " + (r.espera_minutos || 15) + " minutos e inténtalo de nuevo.");
+      if (r && r.motivo === "bloqueado") aviso("Demasiados intentos", "Se registraron demasiados intentos fallidos desde esta conexión. Espera " + (r.espera_minutos || 5) + " minutos e inténtalo de nuevo.");
       else aviso("Clave incorrecta","La clave ingresada no es válida.");
       return;
     }
@@ -2037,7 +2037,7 @@ async function entrarConClave(clave){
     const r = await rpc("iniciar_sesion", { p_clave: clave, p_rol: "interna" });
     if (!r || !r.ok){
       err.textContent = r && r.motivo === "bloqueado"
-        ? "Demasiados intentos fallidos desde esta conexión. Espera " + (r.espera_minutos || 15) + " minutos."
+        ? "Demasiados intentos fallidos desde esta conexión. Espera " + (r.espera_minutos || 5) + " minutos."
         : "Clave incorrecta.";
       return false;
     }
