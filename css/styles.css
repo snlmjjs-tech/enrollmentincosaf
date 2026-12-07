@@ -319,3 +319,30 @@ ol.compromisos li{margin-bottom:8px}
 #ficha input[type=text], #ficha textarea{text-transform:uppercase}
 #ficha input::placeholder, #ficha textarea::placeholder{text-transform:none}
 .nota-mayus{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:#fff7e0;border:1px solid #f0d890;font-size:.9rem}
+
+/* Normas esenciales de convivencia (reemplazan al compromiso del apoderado) */
+.normas h4{margin:10px 0 4px;font-size:.95rem}
+.normas ul{margin:4px 0 4px 18px;padding:0}
+.normas li{margin-bottom:3px}
+.normas-sub{font-style:italic;margin:0 0 6px}
+.normas-tabla{width:100%;border-collapse:collapse;margin:4px 0}
+.normas-tabla th,.normas-tabla td{border:1px solid #999;padding:2px 5px;text-align:left;vertical-align:top;font-weight:normal}
+.normas-tabla thead th,.normas-tabla tbody th{font-weight:700;background:#eef1f6}
+.normas-toma{margin-top:8px;padding:6px 8px;border:1px solid #999}
+@media print{
+  .print-memo.memo-normas{font-size:7.1pt;line-height:1.18;padding:.6cm 1.2cm .8cm}
+  .print-memo.memo-normas .pie-pagina{display:none}
+  .print-memo.memo-normas .encabezado{margin-bottom:4pt}
+  .print-memo.memo-normas h2{margin:4pt 0;font-size:10.5pt}
+  .print-memo.memo-normas .cuerpo{text-align:left}
+  .print-memo.memo-normas .normas h4{margin:4pt 0 1.5pt;font-size:8pt}
+  .print-memo.memo-normas .normas ul{margin:1pt 0 1pt 12pt}
+  .print-memo.memo-normas .normas li{margin-bottom:1pt}
+  .print-memo.memo-normas .normas-sub{margin:0 0 2pt}
+  .print-memo.memo-normas .normas-tabla th,.print-memo.memo-normas .normas-tabla td{padding:1pt 3pt}
+  .print-memo.memo-normas .normas-toma{margin-top:4pt;padding:3pt 4pt}
+  .print-memo.memo-normas .fecha{margin-top:2pt;margin-bottom:0}
+  .print-memo.memo-normas .firma-doble{margin-top:2pt;gap:24pt}
+  .print-memo.memo-normas .firma{margin-top:14pt}
+  .print-memo.memo-normas .firma .linea-firma{min-width:0;display:block;font-size:7.5pt}
+}

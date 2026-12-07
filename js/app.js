@@ -983,18 +983,17 @@ function copiarLinkApoderado(){
 }
 
 // Compromisos del apoderado: un solo texto para la pantalla, la hoja impresa y el PDF que va por correo
-const COMPROMISOS_APODERADO = [
-  { t:"Reuniones de apoderados.", d:"Asistir a las reuniones de apoderados y a las citaciones que el establecimiento me comunique durante el año escolar 2027." },
-  { t:"Uniforme.", d:"Hacer cumplir el uso del uniforme institucional por parte de mi pupilo(a), con la presentación personal que establece el reglamento." },
-  { t:"Horario de llegada.", d:"Velar por que mi pupilo(a) llegue puntualmente, respetando el horario de ingreso al establecimiento." },
-  { t:"Uso de teléfonos celulares.", d:"Respetar la normativa vigente que restringe el uso de teléfonos celulares y otros dispositivos móviles durante la jornada escolar, y lo que establece al respecto el Reglamento Interno, y velar por que mi pupilo(a) la cumpla." },
-  { t:"Reglamento Interno.", d:"Respetar y hacer respetar el Reglamento Interno y de Convivencia Escolar del establecimiento, y colaborar con su cumplimiento." }
-];
-function textoIntroCompromiso(f){
+// Normas esenciales de convivencia (extracto del Reglamento Interno): reemplazan al «compromiso del apoderado». Las firman el apoderado y el estudiante.
+const NORMAS = {"titulo": "NORMAS ESENCIALES DE CONVIVENCIA PARA ESTUDIANTES Y APODERADOS", "sub": "Extracto del Reglamento Interno y de Convivencia Educativa 2026–2030 · San Fernando", "secciones": [{"t": "1. Uso del uniforme y calzado (Arts. 104° a 109°)", "tabla": {"cab": ["Prenda", "Damas", "Varones"], "filas": [["Parte superior", "Polera blanca de piqué institucional con insignia bordada y chaqueta azul institucional.", "Polera blanca de piqué institucional con insignia bordada y chaqueta institucional."], ["Parte inferior", "Falda plomo con tablas; en otoño-invierno, pantalón azul marino. Calcetines azules o pantis azules de un solo color.", "Pantalón plomo."], ["Calzado", "Zapatos negros o zapatillas completamente negras. No se permiten detalles de color, terraplén, bototos, botines ni taco.", "Zapatos negros o zapatillas completamente negras, sin logotipos ni detalles de color."], ["Otoño-invierno", "Parka o soft shell azul marino; gorro (solo en espacios abiertos), bufanda y guantes azules de un solo color.", "Parka o soft shell azul marino; gorro (solo en espacios abiertos), bufanda y guantes azules de un solo color."]]}, "puntos": [{"t": "Uso correcto", "d": "uniforme completo, limpio y en buen estado durante toda la jornada y en actividades oficiales, sin combinarlo con prendas de otros colores o modelos. El gorro se retira al ingresar a salas, talleres y actos."}, {"t": "Educación Física", "d": "buzo azul institucional, polera deportiva oficial y zapatillas deportivas, solo los días de la asignatura o con autorización de Inspectoría General."}, {"t": "Garantías", "d": "el uniforme puede comprarse donde convenga al presupuesto familiar. Su incumplimiento no impide el ingreso ni se sanciona con suspensión o devolución al hogar; se aborda con diálogo formativo y comunicación al apoderado."}]}, {"t": "2. Presentación personal (Art. 110°)", "puntos": [{"t": "Aseo", "d": "higiene personal diaria; uñas cortas y limpias (damas, sin esmalte)."}, {"t": "Cabello y rostro", "d": "cabello limpio y tomado; sin tinturas de colores llamativos (rosado, azul, verde, rojo fuerte, blanco ni decolorado amarillo). Damas: maquillaje sutil. Varones: rasurado o afeitado."}, {"t": "Accesorios", "d": "no se permiten piercing ni expansiones dentro del establecimiento, ni jockey, collares a la vista, pulseras, aros grandes, anillos, gargantillas u otros accesorios que defina Inspectoría General."}]}, {"t": "3. Puntualidad, atrasos e inasistencias (Arts. 59°, 75° a 81°)", "intro": "El ingreso es desde las 07:30 horas y las clases comienzan a las 08:10 horas; todo ingreso posterior es atraso. El estudiante atrasado no es devuelto a su hogar: se registra y se autoriza su ingreso. Gestión por semestre:", "tabla": {"cab": ["N° de atrasos", "Acción"], "filas": [["3 atrasos", "Diálogo formativo con el estudiante y registro en la hoja de vida."], ["5 atrasos", "Comunicación escrita al apoderado y compromiso del estudiante."], ["7 atrasos", "Citación del apoderado por Inspectoría General y compromiso escrito."], ["10 o más", "Derivación a Orientación o equipo psicosocial; puede considerarse falta leve reiterada."]]}, "puntos": [{"t": "Inasistencias", "d": "el apoderado debe justificarlas al reintegro y a más tardar dentro de 48 horas; el certificado médico se entrega en Inspectoría General dentro de cinco días hábiles. Para ser promovido se exige a lo menos un 85% de asistencia."}, {"t": "Retiros", "d": "solo por el apoderado titular, el suplente o un adulto autorizado por escrito en la ficha de matrícula, con cédula de identidad y firma en Inspectoría General. No se aceptan retiros por teléfono, mensajes o correo, salvo casos excepcionales calificados por Inspectoría General."}]}, {"t": "4. Comportamiento dentro del establecimiento (Arts. 42°, 60°, 80°, 133° a 139°, 172° a 174°)", "puntos": [{"t": "Permanencia", "d": "una vez ingresado, el estudiante no puede salir sin autorización de Inspectoría General. En recreos debe permanecer en patios y espacios habilitados."}, {"t": "Clases", "d": "respetar las instrucciones de docentes y funcionarios, presentarse con materiales, no interrumpir la clase y no quedarse fuera del aula estando en el establecimiento (\"cimarra interna\")."}, {"t": "Celulares (Ley N° 21.801)", "d": "prohibido su uso durante toda la jornada, incluidos recreos y almuerzo; deben permanecer apagados o en silencio y guardados. Si no se cumple, el dispositivo se retira en sobre sellado y se devuelve al final de la jornada o, si se reitera, al apoderado."}, {"t": "Cuidado y seguridad", "d": "cuidar mobiliario, infraestructura y equipos; cumplir las normas de seguridad en talleres y laboratorios; no vender productos sin autorización. El apoderado responde por los daños que cause su pupilo."}, {"t": "Prohibiciones gravísimas", "d": "portar armas o réplicas; portar, consumir o distribuir drogas o alcohol, o presentarse bajo sus efectos; fumar o usar vaporizadores (falta grave); hurtar; falsificar documentos o justificativos."}]}, {"t": "5. Buen trato a toda la comunidad educativa (Arts. 42°, 44°, 45°, 139°, 156°, 173° y 174°)", "puntos": [{"t": "Estudiantes", "d": "deben tratar con dignidad y respeto, sin discriminar, a compañeros, docentes, asistentes y directivos, dentro y fuera del establecimiento y por cualquier medio, incluidas las redes sociales. Los insultos, garabatos dirigidos y burlas son faltas graves; la agresión física, el acoso o ciberacoso, las amenazas a funcionarios y grabar o difundir imágenes sin consentimiento son faltas gravísimas."}, {"t": "Apoderados", "d": "deben brindar trato respetuoso a todos los integrantes de la comunidad, presencialmente y en redes sociales; no intervenir directamente en conflictos entre estudiantes ni increpar a estudiantes o funcionarios, y canalizar sus inquietudes por las vías formales. Ante agresiones, amenazas o maltrato grave, la Dirección puede exigir el cambio de apoderado o restringir su ingreso, sin afectar la matrícula del estudiante."}, {"t": "Denuncias", "d": "toda situación de violencia, acoso o discriminación puede informarse de forma confidencial a cualquier funcionario, Inspectoría General, Convivencia Educativa o Dirección."}, {"t": "Medidas", "d": "son formativas y proporcionales, y van desde la amonestación y citación al apoderado hasta la condicionalidad, suspensión de hasta cinco días hábiles o, excepcionalmente, la cancelación de matrícula o expulsión, siempre con derecho a descargos y reconsideración."}]}], "toma": "Declaramos haber recibido y leído estas normas, y nos comprometemos a respetarlas y cumplirlas, sin perjuicio de las demás disposiciones del Reglamento Interno, disponible en el establecimiento."};
+const COMPROMISO_REUNIONES = "Me comprometo además a asistir a las reuniones de apoderados y a las citaciones que el establecimiento me comunique durante el año escolar 2027.";
+function textoTomaConocimiento(f){
   const A = f.apoderado, E = f.estudiante;
-  return `Yo, ${A.nombre}, RUT ${A.rut}, apoderado(a) titular del(la) estudiante ${E.nombre}, RUT ${E.rut}, matriculado(a) en el ${NOMBRE_COLEGIO} para el año escolar 2027, me comprometo a:`;
+  return `${NORMAS.toma} ${COMPROMISO_REUNIONES} Estudiante: ${E.nombre}, RUT ${E.rut}, curso ${E.cursoMatricula || "por confirmar"}. Apoderado(a) titular: ${A.nombre}, RUT ${A.rut}.`;
 }
-const TEXTO_CIERRE_COMPROMISO = "Declaro haber leído y comprendido este compromiso, y lo firmo de manera voluntaria.";
+function htmlNormas(f){
+  const A = f.apoderado, E = f.estudiante;
+  return h`<div class="normas"><p class="normas-sub">${NORMAS.sub}</p>${NORMAS.secciones.map(s => h`<h4>${s.t}</h4>${s.intro ? h`<p>${s.intro}</p>` : ""}${s.tabla ? h`<table class="normas-tabla"><thead><tr>${s.tabla.cab.map(c => h`<th>${c}</th>`)}</tr></thead><tbody>${s.tabla.filas.map(fila => h`<tr>${fila.map((c, k) => k === 0 ? h`<th>${c}</th>` : h`<td>${c}</td>`)}</tr>`)}</tbody></table>` : ""}${s.puntos.length ? h`<ul>${s.puntos.map(p => h`<li><b>${p.t}:</b> ${p.d}</li>`)}</ul>` : ""}`)}<p class="normas-toma"><b>TOMA DE CONOCIMIENTO.</b> ${NORMAS.toma} ${COMPROMISO_REUNIONES}<br>Estudiante: <b>${E.nombre}</b> · RUT <b>${E.rut}</b> · Curso: <b>${E.cursoMatricula || "por confirmar"}</b> · Apoderado(a): <b>${A.nombre}</b> · RUT <b>${A.rut}</b></p></div>`;
+}
 
 // Consentimiento para el tratamiento de datos personales (pantalla, hoja impresa y PDF del correo usan el mismo texto)
 const CONSENTIMIENTO_PUNTOS = [
@@ -1022,8 +1021,8 @@ function textosMemos(f){
       cuerpo:h`Yo, <b>${A.nombre}</b>, RUT <b>${A.rut}</b>, apoderado(a) titular del(la) estudiante <b>${E.nombre}</b>, RUT <b>${E.rut}</b>, declaro haber tomado conocimiento del <b>Reglamento Interno y de Convivencia Escolar</b> del <b>${NOMBRE_COLEGIO}</b>, disponible en el establecimiento y en sus medios oficiales, y manifiesto mi plena conformidad y adhesión a sus normas, protocolos, derechos y deberes.<br><br>Me comprometo, junto a mi pupilo(a), a respetar y cumplir sus disposiciones durante el año escolar 2027, colaborando con el establecimiento en la formación integral del(la) estudiante y en la sana convivencia de la comunidad educativa.` },
     { titulo:"Autorización de salidas pedagógicas",
       cuerpo:h`Yo, <b>${A.nombre}</b>, RUT <b>${A.rut}</b>, apoderado(a) titular del(la) estudiante <b>${E.nombre}</b>, RUT <b>${E.rut}</b>, autorizo a mi pupilo(a) a participar en las <b>salidas pedagógicas</b> organizadas por el <b>${NOMBRE_COLEGIO}</b> durante el año escolar 2027, dentro y fuera de la comuna, siempre que estas cuenten con la supervisión de docentes y/o asistentes de la educación del establecimiento y se realicen en el marco de los objetivos de aprendizaje del plan de estudios.<br><br>Declaro que seré oportunamente informado(a) de cada salida (fecha, lugar y horario) a través de los canales oficiales del establecimiento.` },
-    { titulo:"Compromiso del apoderado(a)", compacto:true,
-      cuerpo:h`Yo, <b>${A.nombre}</b>, RUT <b>${A.rut}</b>, apoderado(a) titular del(la) estudiante <b>${E.nombre}</b>, RUT <b>${E.rut}</b>, matriculado(a) en el <b>${NOMBRE_COLEGIO}</b> para el año escolar 2027, me comprometo a:<ol class="compromisos">${COMPROMISOS_APODERADO.map(c => h`<li><b>${c.t}</b> ${c.d}</li>`)}</ol>${TEXTO_CIERRE_COMPROMISO}` },
+    { titulo:"Normas esenciales de convivencia", compacto:true, clase:"memo-normas", cuerpo:htmlNormas(f),
+      firmaDoble:h`<div class="firma-doble"><div class="firma"><span class="linea-firma">${A.nombre} — RUT ${A.rut}<br>Firma del apoderado(a) titular</span></div><div class="firma"><span class="linea-firma">${E.nombre} — RUT ${E.rut}<br>Firma del estudiante</span></div></div>` },
     { titulo:"Consentimiento para el tratamiento de datos personales", compacto:true,
       cuerpo:h`${textoIntroConsentimiento(f)}<ol class="compromisos">${CONSENTIMIENTO_PUNTOS.map(c => h`<li><b>${c.t}</b> ${c.d}</li>`)}</ol>${tieneDatosSensibles(f) ? h`<p><b>Datos de salud y apoyo educativo.</b> ${TEXTO_SENSIBLES.replace("Datos de salud y apoyo educativo. ", "")}</p>` : ""}<p>${TEXTO_CIERRE_CONSENTIMIENTO}</p>` }
   ].map(m=>({...m, fecha:`San Fernando, ${hoy}.`,
@@ -1125,14 +1124,14 @@ function htmlMemosPantalla(f){
       <h3>${m.titulo}</h3>
       <div>${m.cuerpo}</div>
       <p style="margin-top:16px">${m.fecha}</p>
-      <div class="firma"><span class="linea-firma">${m.firma}</span></div>
+      ${m.firmaDoble || h`<div class="firma"><span class="linea-firma">${m.firma}</span></div>`}
     </div>`)}<div class="memo-card">${fichaAntecedentesInterior(f)}</div>`;
 }
 // Hojas de impresión de UN estudiante
 function htmlMemosImpresion(f){
   const memos = textosMemos(f);
   return h`${memos.map(m => h`
-    <div class="print-memo${m.compacto ? " memo-compacto" : ""}">
+    <div class="print-memo${m.compacto ? " memo-compacto" : ""}${m.clase ? " " + m.clase : ""}">
       <div class="encabezado">
         <div class="colegio">${NOMBRE_COLEGIO}</div>
         <div class="sub">Proceso de Matrícula 2027 — Ficha ${f.folio}</div>
@@ -1140,7 +1139,7 @@ function htmlMemosImpresion(f){
       <h2>${m.titulo}</h2>
       <div class="cuerpo">${m.cuerpo}</div>
       <p class="fecha">${m.fecha}</p>
-      <div class="firma"><span class="linea-firma">${m.firma}</span></div>
+      ${m.firmaDoble || h`<div class="firma"><span class="linea-firma">${m.firma}</span></div>`}
       <div class="pie-pagina">
         <img src="${LOGO_SRC}" alt="Logo">
         <div class="pie-texto">${NOMBRE_COLEGIO}<br>Proceso de Matrícula 2027 — Ficha ${f.folio}</div>
@@ -1259,8 +1258,8 @@ function generarComprobantePDFBase64(f){
   doc.setTextColor(120);
   doc.text("Este certificado acredita el registro de la matrícula en el sistema del establecimiento.", ancho/2, 275, { align:"center", maxWidth: ancho-30 });
 
-  // Página 2: compromiso del apoderado · Página 3: consentimiento de datos (mismo texto que las hojas impresas; esta copia llega por correo)
-  agregarPaginaDocumento(doc, f, { titulo: "COMPROMISO DEL APODERADO(A)", intro: textoIntroCompromiso(f), items: COMPROMISOS_APODERADO, extra: "", cierre: TEXTO_CIERRE_COMPROMISO, tam: 11 });
+  // Página 2: normas de convivencia (toma de conocimiento) · Página 3: consentimiento de datos (mismo texto que las hojas impresas; esta copia llega por correo)
+  agregarPaginaDocumento(doc, f, { titulo: "NORMAS ESENCIALES DE CONVIVENCIA", intro: textoTomaConocimiento(f), items: [], extra: "El texto completo de las Normas Esenciales de Convivencia (extracto del Reglamento Interno) se entrega impreso en el establecimiento y está disponible allí.", cierre: "", tam: 11 });
   agregarPaginaDocumento(doc, f, { titulo: "CONSENTIMIENTO PARA EL TRATAMIENTO DE DATOS PERSONALES", intro: textoIntroConsentimiento(f), items: CONSENTIMIENTO_PUNTOS,
     extra: tieneDatosSensibles(f) ? TEXTO_SENSIBLES : "", cierre: TEXTO_CIERRE_CONSENTIMIENTO, tam: 9.5 });
 
