@@ -1955,7 +1955,7 @@ function imprimirFichaMatricula(key){
    El mesón elige su box y pulsa DISPONIBLE; la pantalla de turnos lo lee de la base (estado_boxes).
    Requiere supabase/010_boxes_disponibles.sql (en el repositorio de turnos) y la sesión de funcionario. */
 const selBoxMeson = document.getElementById("boxMeson");
-for (let i = 1; i <= 20; i++) selBoxMeson.add(new Option("Box " + i, String(i)));
+for (let i = 1; i <= 7; i++) selBoxMeson.add(new Option("Box " + i, String(i)));
 try{ selBoxMeson.value = localStorage.getItem("incosaf_box_meson") || "1"; }catch(e){}
 function guardarBoxMeson(){ try{ localStorage.setItem("incosaf_box_meson", selBoxMeson.value); }catch(e){} document.getElementById("boxEstado").textContent = ""; }
 async function marcarBox(disponible){
