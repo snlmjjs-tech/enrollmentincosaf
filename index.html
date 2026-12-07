@@ -78,6 +78,13 @@
       <button class="btn btn-gold" data-click="abrirCargarCodigo">🔑 Cargar pre-matrícula con código</button>
       <button class="btn btn-ghost" data-click="mostrarQR">📱 Código QR para apoderados</button>
     </div>
+    <div class="box-row" role="group" aria-label="Aviso al sistema de turnos">
+      <label for="boxMeson">Mi box</label>
+      <select id="boxMeson" data-change="guardarBoxMeson"></select>
+      <button class="btn btn-gold" data-click="marcarBox" data-args='[true]'>✔ DISPONIBLE</button>
+      <button class="btn btn-ghost" data-click="marcarBox" data-args='[false]'>Ocupado</button>
+      <span id="boxEstado" role="status" aria-live="polite"></span>
+    </div>
     <button class="admin-link" data-click="pedirClaveAdmin">Panel de matrículas registradas (encargados)</button>
     <button class="admin-link" id="btnSalir" data-click="cerrarAcceso">Cerrar acceso</button>
   </section>
@@ -763,7 +770,7 @@
 
 <script src="js/cifrado.js?v=20261121"></script>
 <script src="js/llave-publica.js?v=20261121"></script>
-<script src="js/app.js?v=20261209"></script>
+<script src="js/app.js?v=20261210"></script>
 <script src="js/ui.js?v=20261121"></script>
 </body>
 </html>
