@@ -272,6 +272,7 @@ function iniciarFicha(tipo){
   yaImprimio = false;
   actualizarEtiquetas();
   mostrar("scr-form");
+  boxEmpezarMatricula();            // el box pasa a MATRICULANDO (turnos)
 }
 function volverInicio(){ mostrar("scr-home"); }
 function nuevaMatricula(){ mostrar("scr-home"); }
@@ -1359,6 +1360,7 @@ async function finalizarMatricula(){
       : await rpc("guardar_solicitud", { p_clave: tokenInterno, p_solicitud: solicitudActual.id, p_fichas: aGuardar });
     solicitudActual.guardada = true;
     solicitudGuardada = { id: solicitudActual.id, fichas: fichasActuales.slice(), cifrada: cifrar };
+    if (!solicitudActual.boxAvisado){ solicitudActual.boxAvisado = true; boxTerminarMatricula(); }   // una sola vez: turno atendido, box DISPONIBLE y siguiente número
 
     // Si venía de una pre-matrícula, eliminarla (el código ya se usó)
     if (codigoPreCargado){
@@ -1951,21 +1953,69 @@ function imprimirFichaMatricula(key){
   window.print();
 }
 
-/* ---------- Box disponible (aviso al sistema de turnos) ----------
-   El mesón elige su box y pulsa DISPONIBLE; la pantalla de turnos lo lee de la base (estado_boxes).
-   Requiere supabase/010_boxes_disponibles.sql (en el repositorio de turnos) y la sesión de funcionario. */
+/* ---------- Mi box (sistema de turnos) ----------
+   El funcionario elige su box y marca DISPONIBLE / Ocupado. Cuando hay números en espera, la base le asigna el
+   siguiente («LLAMANDO»); al empezar la ficha el box pasa a MATRICULANDO y, al finalizar, vuelve a DISPONIBLE
+   y recibe el siguiente número. Requiere supabase/011_turnos.sql (repositorio de turnos).
+   La pantalla pública solo ve el número y el RUT parcialmente oculto; el RUT completo solo lo ve el funcionario aquí. */
 const selBoxMeson = document.getElementById("boxMeson");
 for (let i = 1; i <= 7; i++) selBoxMeson.add(new Option("Box " + i, String(i)));
 try{ selBoxMeson.value = localStorage.getItem("incosaf_box_meson") || "1"; }catch(e){}
-function guardarBoxMeson(){ try{ localStorage.setItem("incosaf_box_meson", selBoxMeson.value); }catch(e){} document.getElementById("boxEstado").textContent = ""; }
-async function marcarBox(disponible){
-  const est = document.getElementById("boxEstado"), box = Number(selBoxMeson.value);
-  est.style.color = ""; est.textContent = "Enviando…";
-  try{
-    await rpc("marcar_box", { p_clave: tokenInterno, p_box: box, p_disponible: !!disponible });
-    est.textContent = disponible ? `Box ${box} marcado DISPONIBLE.` : `Box ${box} marcado ocupado.`;
-  }catch(e){ est.style.color = "#c62828"; est.textContent = e.message || "No se pudo avisar. Inténtalo nuevamente."; }
+let boxEstadoActual = null, boxOcupadoRpc = false;
+const boxNumero = () => Number(selBoxMeson.value);
+const boxEnUso = () => { try{ return sessionStorage.getItem("box_en_uso") === "1"; }catch(e){ return false; } };
+const boxMarcarUso = () => { try{ sessionStorage.setItem("box_en_uso", "1"); }catch(e){} };
+function guardarBoxMeson(){
+  try{ localStorage.setItem("incosaf_box_meson", selBoxMeson.value); }catch(e){}
+  document.getElementById("boxEstado").textContent = ""; boxEstadoActual = null; pintarBox(null); refrescarBox();
 }
+const BOX_ROTULO = { ocupado: "OCUPADO", disponible: "DISPONIBLE", llamando: "LLAMANDO", matriculando: "MATRICULANDO" };
+function pintarBox(p){
+  const badge = document.getElementById("boxBadge"), t = document.getElementById("boxTurno"), a = document.getElementById("boxAcciones");
+  t.replaceChildren(); a.replaceChildren();
+  if (!p){ badge.className = "bp-badge"; badge.textContent = "—"; return; }
+  badge.className = "bp-badge " + p.estado; badge.textContent = BOX_ROTULO[p.estado] || p.estado;
+  const tn = p.turno;
+  if (tn){
+    t.append(el("div", { class: "bp-t", texto: p.estado === "matriculando" ? "Está matriculando al N°" : "Debe atender al N°" }),
+             el("div", { class: "bp-n", texto: String(tn.n) }),
+             el("div", { class: "bp-d", texto: `${tn.rut} · ${tn.curso}` + (tn.nombre ? ` · ${tn.nombre}` : "") }));
+    if (tn.apoderado) t.append(el("div", { class: "bp-s", texto: "Apoderado: " + tn.apoderado }));
+  } else {
+    t.append(el("div", { class: "bp-s", texto: p.siguiente ? `Siguiente en la fila: N° ${p.siguiente} (${p.en_espera} en espera)` : "No hay números en espera." }));
+  }
+  const btn = (txt, clase, fn, arg) => el("button", { class: "btn " + clase, type: "button", "data-click": fn, "data-args": JSON.stringify(arg ? [arg] : []), texto: txt });
+  if (p.estado === "ocupado") a.append(btn("✔ DISPONIBLE", "btn-gold", "marcarBox", true));
+  else if (p.estado === "disponible") a.append(btn("Ocupado", "btn-ghost", "marcarBox", false));
+  else if (p.estado === "llamando") a.append(btn("🔔 Volver a llamar", "btn-gold", "accionBox", "rellamar"), btn("No se presentó", "btn-ghost", "accionBox", "ausente"), btn("Ocupado", "btn-ghost", "marcarBox", false));
+  else if (p.estado === "matriculando"){
+    a.append(btn("Cerrar turno y liberar box", "btn-ghost", "accionBox", "terminar"));
+    t.append(el("div", { class: "bp-s", texto: "Al pulsar «Finalizar» en la matrícula, el box vuelve solo a DISPONIBLE." }));
+  }
+}
+async function refrescarBox(){
+  if (!tokenInterno || !document.getElementById("scr-home").classList.contains("active") || boxOcupadoRpc) return;
+  boxOcupadoRpc = true;
+  try{
+    const p = await rpc("mi_box", { p_clave: tokenInterno, p_box: boxNumero() });
+    boxEstadoActual = p; if (p.estado !== "ocupado") boxMarcarUso(); pintarBox(p);
+  }catch(e){ document.getElementById("boxEstado").textContent = e.message || "No se pudo leer el estado del box."; }
+  finally{ boxOcupadoRpc = false; }
+}
+async function llamarBox(nombreRpc, extra){
+  const est = document.getElementById("boxEstado"); est.textContent = "Enviando…";
+  try{
+    const p = await rpc(nombreRpc, { p_clave: tokenInterno, p_box: boxNumero(), ...(extra || {}) });
+    boxEstadoActual = p; est.textContent = ""; pintarBox(p); return p;
+  }catch(e){ est.textContent = e.message || "No se pudo avisar. Inténtalo nuevamente."; return null; }
+}
+function marcarBox(disponible){ boxMarcarUso(); return llamarBox("marcar_box", { p_disponible: !!disponible }); }
+function accionBox(cual){ return llamarBox({ rellamar: "box_rellamar", ausente: "box_ausente", terminar: "box_terminar" }[cual]); }
+// Se llaman desde el flujo de matrícula; si el funcionario no usa los turnos, no hacen nada y nunca interrumpen la matrícula
+function boxEmpezarMatricula(){ if (tokenInterno && boxEnUso()) rpc("box_matriculando", { p_clave: tokenInterno, p_box: boxNumero() }).catch(e => console.error(e)); }
+function boxTerminarMatricula(){ if (tokenInterno && boxEnUso()) rpc("box_terminar", { p_clave: tokenInterno, p_box: boxNumero() }).catch(e => console.error(e)); }
+setInterval(refrescarBox, 3000);
+pintarBox(null);
 
 /* ---------- Acceso del personal (clave interna → token de sesión) ---------- */
 // Los apoderados que llegan por el QR (?apoderado) no pasan por esta pantalla.
@@ -2034,7 +2084,7 @@ const ACCIONES = {
   // botones de las filas del panel
   imprimirFichaMatricula, abrirFolioFicha, editarMatricula, confirmarEliminar,
   // aviso de box disponible (turnos)
-  guardarBoxMeson, marcarBox
+  guardarBoxMeson, marcarBox, accionBox
 };
 function despachar(evento, atributo){
   const origen = evento.target.closest ? evento.target.closest(`[data-${atributo}]`) : null;
