@@ -436,8 +436,8 @@ begin
   if p_rol not in ('interna', 'admin') then
     return jsonb_build_object('ok', false, 'motivo', 'rol');
   end if;
-  if public._bloqueado('login', 10, interval '15 minutes', 300) then
-    return jsonb_build_object('ok', false, 'motivo', 'bloqueado', 'espera_minutos', 15);
+  if public._bloqueado('login', 10, interval '5 minutes', 300) then
+    return jsonb_build_object('ok', false, 'motivo', 'bloqueado', 'espera_minutos', 5);
   end if;
   v_ok := case p_rol when 'admin' then public._clave_ok(p_clave) else public._clave_interna_ok(p_clave) end;
   if not v_ok then
@@ -476,8 +476,8 @@ language plpgsql security definer
 set search_path = public, extensions
 as $$
 begin
-  if public._bloqueado('login', 10, interval '15 minutes', 300) then
-    raise exception 'demasiados_intentos: Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.';
+  if public._bloqueado('login', 10, interval '5 minutes', 300) then
+    raise exception 'demasiados_intentos: Demasiados intentos fallidos. Espera 5 minutos e inténtalo de nuevo.';
   end if;
   if public._clave_ok(p_clave) then return true; end if;
   perform public._registrar_fallo('login');
@@ -491,8 +491,8 @@ language plpgsql security definer
 set search_path = public, extensions
 as $$
 begin
-  if public._bloqueado('login', 10, interval '15 minutes', 300) then
-    raise exception 'demasiados_intentos: Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.';
+  if public._bloqueado('login', 10, interval '5 minutes', 300) then
+    raise exception 'demasiados_intentos: Demasiados intentos fallidos. Espera 5 minutos e inténtalo de nuevo.';
   end if;
   if public._clave_interna_ok(p_clave) then return true; end if;
   perform public._registrar_fallo('login');
