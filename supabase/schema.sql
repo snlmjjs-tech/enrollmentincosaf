@@ -56,6 +56,8 @@ create table if not exists public.config (
 );
 alter table public.config add column if not exists clave_interna_hash text;
 alter table public.config add column if not exists modo_transicion boolean not null default true;
+-- Bloqueo temporal por claves incorrectas (encendido por defecto). Se puede apagar de forma reversible: ver migración 010.
+alter table public.config add column if not exists bloqueo_login boolean not null default true;
 
 -- Sesiones: solo se guarda el hash del token.
 create table if not exists public.sesiones (
@@ -238,11 +240,14 @@ returns boolean
 language sql stable security definer
 set search_path = public
 as $$
-  select coalesce(
-    (select count(*) filter (where ip = public._ip()) >= p_max_ip or count(*) >= p_max_total
-       from public.intentos
-      where ambito = p_ambito and momento > now() - p_ventana),
-    false);
+  select case
+    when p_ambito = 'login' and exists (select 1 from public.config where id and bloqueo_login = false) then false
+    else coalesce(
+      (select count(*) filter (where ip = public._ip()) >= p_max_ip or count(*) >= p_max_total
+         from public.intentos
+        where ambito = p_ambito and momento > now() - p_ventana),
+      false)
+  end;
 $$;
 
 create or replace function public._registrar_fallo(p_ambito text)
