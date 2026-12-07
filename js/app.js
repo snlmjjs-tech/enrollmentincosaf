@@ -1951,6 +1951,22 @@ function imprimirFichaMatricula(key){
   window.print();
 }
 
+/* ---------- Box disponible (aviso al sistema de turnos) ----------
+   El mesón elige su box y pulsa DISPONIBLE; la pantalla de turnos lo lee de la base (estado_boxes).
+   Requiere supabase/010_boxes_disponibles.sql (en el repositorio de turnos) y la sesión de funcionario. */
+const selBoxMeson = document.getElementById("boxMeson");
+for (let i = 1; i <= 20; i++) selBoxMeson.add(new Option("Box " + i, String(i)));
+try{ selBoxMeson.value = localStorage.getItem("incosaf_box_meson") || "1"; }catch(e){}
+function guardarBoxMeson(){ try{ localStorage.setItem("incosaf_box_meson", selBoxMeson.value); }catch(e){} document.getElementById("boxEstado").textContent = ""; }
+async function marcarBox(disponible){
+  const est = document.getElementById("boxEstado"), box = Number(selBoxMeson.value);
+  est.style.color = ""; est.textContent = "Enviando…";
+  try{
+    await rpc("marcar_box", { p_clave: tokenInterno, p_box: box, p_disponible: !!disponible });
+    est.textContent = disponible ? `Box ${box} marcado DISPONIBLE.` : `Box ${box} marcado ocupado.`;
+  }catch(e){ est.style.color = "#c62828"; est.textContent = e.message || "No se pudo avisar. Inténtalo nuevamente."; }
+}
+
 /* ---------- Acceso del personal (clave interna → token de sesión) ---------- */
 // Los apoderados que llegan por el QR (?apoderado) no pasan por esta pantalla.
 function cerrarAcceso(){
@@ -2016,7 +2032,9 @@ const ACCIONES = {
   // cifrado de las matrículas
   pedirLlave, desbloquearLlave, bloquearLlaveAhora, abrirConvertir, convertirAntiguas, descargarRespaldoCifrado, copiarTabla,
   // botones de las filas del panel
-  imprimirFichaMatricula, abrirFolioFicha, editarMatricula, confirmarEliminar
+  imprimirFichaMatricula, abrirFolioFicha, editarMatricula, confirmarEliminar,
+  // aviso de box disponible (turnos)
+  guardarBoxMeson, marcarBox
 };
 function despachar(evento, atributo){
   const origen = evento.target.closest ? evento.target.closest(`[data-${atributo}]`) : null;
