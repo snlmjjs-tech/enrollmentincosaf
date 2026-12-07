@@ -1953,14 +1953,15 @@ function imprimirFichaMatricula(key){
   window.print();
 }
 
-/* ---------- Mi box (sistema de turnos) ----------
+/* ---------- Mi módulo (sistema de turnos) ----------
    El funcionario elige su box y marca DISPONIBLE / Ocupado. Cuando hay números en espera, la base le asigna el
    siguiente («LLAMANDO»); al empezar la ficha el box pasa a MATRICULANDO y, al finalizar, vuelve a DISPONIBLE
    y recibe el siguiente número. Requiere supabase/011_turnos.sql (repositorio de turnos).
    La pantalla pública solo ve el número y el RUT parcialmente oculto; el RUT completo solo lo ve el funcionario aquí. */
 const selBoxMeson = document.getElementById("boxMeson");
-for (let i = 1; i <= 7; i++) selBoxMeson.add(new Option("Box " + i, String(i)));
+for (let i = 1; i <= 6; i++) selBoxMeson.add(new Option("Módulo " + i, String(i)));
 try{ selBoxMeson.value = localStorage.getItem("incosaf_box_meson") || "1"; }catch(e){}
+if (!selBoxMeson.value) selBoxMeson.value = "1";
 let boxEstadoActual = null, boxOcupadoRpc = false;
 const boxNumero = () => Number(selBoxMeson.value);
 const boxEnUso = () => { try{ return sessionStorage.getItem("box_en_uso") === "1"; }catch(e){ return false; } };
@@ -1989,8 +1990,8 @@ function pintarBox(p){
   else if (p.estado === "disponible") a.append(btn("Ocupado", "btn-ghost", "marcarBox", false));
   else if (p.estado === "llamando") a.append(btn("🔔 Volver a llamar", "btn-gold", "accionBox", "rellamar"), btn("No se presentó", "btn-ghost", "accionBox", "ausente"), btn("Ocupado", "btn-ghost", "marcarBox", false));
   else if (p.estado === "matriculando"){
-    a.append(btn("Cerrar turno y liberar box", "btn-ghost", "accionBox", "terminar"));
-    t.append(el("div", { class: "bp-s", texto: "Al pulsar «Finalizar» en la matrícula, el box vuelve solo a DISPONIBLE." }));
+    a.append(btn("Cerrar turno y liberar módulo", "btn-ghost", "accionBox", "terminar"));
+    t.append(el("div", { class: "bp-s", texto: "Al pulsar «Finalizar» en la matrícula, el módulo vuelve solo a DISPONIBLE." }));
   }
 }
 async function refrescarBox(){
@@ -1999,7 +2000,7 @@ async function refrescarBox(){
   try{
     const p = await rpc("mi_box", { p_clave: tokenInterno, p_box: boxNumero() });
     boxEstadoActual = p; if (p.estado !== "ocupado") boxMarcarUso(); pintarBox(p);
-  }catch(e){ document.getElementById("boxEstado").textContent = e.message || "No se pudo leer el estado del box."; }
+  }catch(e){ document.getElementById("boxEstado").textContent = e.message || "No se pudo leer el estado del módulo."; }
   finally{ boxOcupadoRpc = false; }
 }
 async function llamarBox(nombreRpc, extra){
