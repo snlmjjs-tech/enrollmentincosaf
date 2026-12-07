@@ -190,7 +190,7 @@ const H = [
     await enviar(pg); await pg.click('#btnConfirmarResumen'); await pg.waitForTimeout(1200);
     ok('al confirmar se generan los documentos', (await pant(pg)) === 'scr-memos');
     ok('se reservaron exactamente 3 folios (una sola llamada)', estado.rpcs.filter(r => r === 'reservar_folios').length === 1);
-    ok('hay 18 hojas de impresión: 6 por estudiante (3 autorizaciones + compromiso + consentimiento de datos + ficha)', (await hojas(pg)) === 18, String(await hojas(pg)));
+    ok('hay 18 hojas de impresión: 6 por estudiante (3 autorizaciones, normas, consentimiento de datos y ficha)', (await hojas(pg)) === 18, String(await hojas(pg)));
     const memos = await pg.evaluate(() => document.getElementById('memosPantalla').innerText);
     ok('los documentos de cada estudiante llevan SU nombre y SU ficha', H.every(h => memos.includes(h.nombre)) && (memos.match(/Estudiante \d de 3/g) || []).length === 3);
     ok('cada hoja de impresión lleva el folio de su estudiante', await pg.evaluate(() => { const hs = [...document.querySelectorAll('#printArea .print-memo')]; const f = hs.map(h => (/Ficha (\d+)/.exec(h.innerText) || [])[1]); return new Set(f).size === 3 && f.slice(0, 6).every(x => x === f[0]) && f.slice(6, 12).every(x => x === f[6]); }));

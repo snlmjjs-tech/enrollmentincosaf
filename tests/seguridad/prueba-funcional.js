@@ -139,7 +139,7 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     ok('mientras esté marcada, los cambios de dirección del estudiante pasan al apoderado', (await pg.inputValue('#a_dir')) === 'Av. Test 456' && (await pg.inputValue('#a_comuna')) === 'Nancagua');
     await pg.uncheck('#e_viveApod'); await pg.fill('#e_dir', 'Otra 1');
     ok('al desmarcarla, el apoderado deja de copiarse', (await pg.inputValue('#a_dir')) === 'Av. Test 456');
-    ok('el compromiso del apoderado incluye el uso de teléfonos celulares', await pg.evaluate(() => COMPROMISOS_APODERADO.some(c => /celulares/.test(c.t))));
+    ok('las Normas de convivencia incluyen la regla de celulares', await pg.evaluate(() => NORMAS.secciones.some(s => s.puntos.some(p => /Celulares/.test(p.t)))));
     await pg.evaluate(([ids, vals]) => { ids.forEach((id, k) => { const e = document.getElementById(id); e.value = vals[k]; e.dispatchEvent(new Event('input', { bubbles: true })); }); document.querySelectorAll('input[name="a_vive"]').forEach(r => { r.checked = false; }); }, [IDS_SALVA, salva]);
     await pg.check('#e_tieneSocial'); await pg.fill('#e_nombreSocial', 'Alex Social');
     await pg.fill('#e_rut', R1); await pg.press('#e_rut', 'Tab');
@@ -173,9 +173,9 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
       ok('cada hoja trae su firma y su pie (no hay hojas con solo la firma)', tPags.every(t => /Firma del apoderado/.test(t) && /Proceso de Matrícula 2027/.test(t)), tPags.map((t, i) => (/Firma del apoderado/.test(t) ? 'F' : '-') + (/Proceso de Matrícula 2027/.test(t) ? 'P' : '-')).join(' '));
     }
     ok('el CSS de impresión fija el margen del papel en 0 (@page) para no depender del margen que elija el diálogo de impresión', /@page\s*\{\s*margin\s*:\s*0\s*\}/.test(fs.readFileSync(path.join(__dirname, '../../css/styles.css'), 'utf8')));
-    ok('hay 6 hojas de impresión (3 autorizaciones + compromiso + consentimiento de datos + ficha)', (await pg.evaluate(() => document.querySelectorAll('#printArea .print-memo').length)) === 6);
+    ok('hay 6 hojas de impresión (3 autorizaciones, normas de convivencia, consentimiento de datos y ficha)', (await pg.evaluate(() => document.querySelectorAll('#printArea .print-memo').length)) === 6);
     ok('el consentimiento de datos está impreso con responsable, finalidad, derechos y la firma del apoderado', await pg.evaluate(() => { const t = document.getElementById('printArea').innerText; return ['Consentimiento para el tratamiento de datos personales', 'Responsable y finalidad', 'Veracidad', 'Mis derechos', 'Firma del apoderado(a) titular'].every(x => t.includes(x)); }));
-    ok('el compromiso del apoderado está en pantalla e impreso, con reuniones, uniforme, horario y reglamento', await pg.evaluate(() => { const t = document.getElementById('memosPantalla').innerText + ' ' + document.getElementById('printArea').innerText; return ['Compromiso del apoderado', 'reuniones de apoderados', 'uniforme', 'horario de ingreso', 'Reglamento Interno'].every(x => t.toLowerCase().includes(x.toLowerCase())); }));
+    ok('las Normas esenciales de convivencia están en pantalla e impresas, con uniforme, atrasos, celulares, firma del apoderado y del estudiante y el compromiso de reuniones', await pg.evaluate(() => { const t = document.getElementById('memosPantalla').innerText + ' ' + document.getElementById('printArea').innerText; return ['Normas esenciales de convivencia', 'TOMA DE CONOCIMIENTO', 'Uso del uniforme y calzado', 'Puntualidad, atrasos', 'Ley N° 21.801', 'reuniones de apoderados', 'Firma del estudiante', 'Firma del apoderado(a) titular'].every(x => t.toLowerCase().includes(x.toLowerCase())); }));
     await finalizar(pg);
     ok('finaliza: pantalla de comprobante con «Ficha N»', (await pant(pg)) === 'scr-done' && /Ficha \d+/.test(await pg.textContent('#folioTxt')));
     { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }).catch(() => null), pg.click('#doneCertificados button')]);

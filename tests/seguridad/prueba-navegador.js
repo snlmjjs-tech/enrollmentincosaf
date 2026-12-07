@@ -152,7 +152,7 @@ function servidorEstatico() {
     ok('el truco 2179 rellena los datos de prueba', (await pg.inputValue('#e_nombre')) === 'Prueba Matrículas Demo');
     await pg.click('#ficha button[type=submit]'); await pg.waitForTimeout(900);
     ok('se generan los documentos (pantalla de impresión)', (await pantalla(pg)) === 'scr-memos');
-    ok('se arman 6 hojas de impresión (3 autorizaciones + compromiso + consentimiento de datos + ficha)', (await pg.evaluate(() => document.querySelectorAll('#printArea .print-memo').length)) === 6);
+    ok('se arman 6 hojas de impresión (3 autorizaciones, normas, consentimiento de datos y ficha)', (await pg.evaluate(() => document.querySelectorAll('#printArea .print-memo').length)) === 6);
     await pg.evaluate(() => { window.print = () => {}; }); await pg.click('button:has-text("Imprimir documentos")'); await pg.fill('#inMatriculador','Ana Prueba'); await pg.click('button:has-text("Continuar e imprimir")'); await pg.waitForTimeout(700);
     await pg.click('#btnFinalizar'); await pg.waitForTimeout(1800);
     ok('la matrícula se finaliza y se muestra el comprobante', (await pantalla(pg)) === 'scr-done', await pantalla(pg));
