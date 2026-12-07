@@ -113,6 +113,7 @@ function doPost(e) {
         'Solicitud: ' + d.solicitudId.substring(0, 8).toUpperCase() + '\n\n' +
         lineas.join('\n\n') + '\n\n' +
         'Cada certificado en PDF es independiente: puede abrirlo, imprimirlo y compartirlo por separado.\n\n' +
+        'Reglamento Interno y de Convivencia del establecimiento (puede leerlo o descargarlo aquí):\n' + URL_REGLAMENTO + '\n\n' +
         'Atentamente,\n' + colegio + '\n\n--\n' +
         'Este es un correo automático de confirmación de matrícula.\n' +
         (contacto ? 'Para consultas escriba a: ' + contacto + (telefono ? ' · Teléfono: ' + telefono : '') + '\n' : '') +
@@ -191,6 +192,9 @@ function configuracion_() {
   }
   return { ok: true, entorno: entorno, url: url.replace(/\/$/, ''), key: key, secreto: secreto, autorizados: autorizados };
 }
+
+// Enlace al Reglamento Interno que se incluye en el correo de confirmación (fijo: no depende de datos enviados desde la página)
+var URL_REGLAMENTO = 'https://instituto-comercial.github.io/REGLAMENTOINTERNO/';
 
 function rpc_(nombre, cuerpo) {
   var cfg = configuracion_();

@@ -74,6 +74,7 @@ const sol = (s, c, extra = {}) => ({ token: tokInterna, solicitudId: s.id, certi
   ok('el asunto identifica las fichas y la cantidad de estudiantes', new RegExp(`Fichas ${s.folios[0]}, ${s.folios[1]} y ${s.folios[2]} \\(3 estudiantes\\)`).test(e.enviados[0].subject), e.enviados[0].subject);
   ok('el cuerpo nombra a los 3 estudiantes y la solicitud', ['Ana TEST Uno', 'Beto TEST Dos', 'Carla TEST Tres'].every(n => e.enviados[0].body.includes(n)) && e.enviados[0].body.includes(s.id.substring(0, 8).toUpperCase()));
   ok('el cuerpo indica la condición y el curso/procedencia de cada alumno (de la base)', e.enviados[0].body.includes('Estudiante antiguo') && e.enviados[0].body.includes('Estudiante nuevo') && e.enviados[0].body.includes('2° Medio A') && e.enviados[0].body.includes('Colegio TEST'));
+  ok('el correo incluye el enlace al Reglamento Interno', e.enviados[0].body.includes('https://instituto-comercial.github.io/REGLAMENTOINTERNO/'));
   ok('en modo prueba el asunto lleva [PRUEBA] y el cuerpo el aviso de datos ficticios', e.enviados[0].subject.startsWith('[PRUEBA]') && /MENSAJE DE PRUEBA/.test(e.enviados[0].body));
   ok('responde a la dirección de contacto del colegio', e.enviados[0].replyTo === 'contacto@example.invalid');
   e = entorno(PROPS); s = await crear(5);
