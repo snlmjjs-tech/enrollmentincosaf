@@ -29,10 +29,11 @@ const seccion = t => console.log(`\n${t}`);
   hoja('1° Medio', [[1, '11111111-1', '', 'JOSÉ MARÍA PÉREZ ÁLVAREZ', 'Formación General', '310', 'Nuevo', 'ANA LUISA ROJAS DÍAZ', '12345678', 'APODERADA.TEST@EXAMPLE.INVALID']]);
   hoja('3° Medio', [[1, '22222222-2', '', 'LUIS DE LA CRUZ SOTO', 'Contabilidad', '410', '', '', '', '']]);
   hoja('4° Medio', [[1, '33333333-3', '', 'CAMILA ANDREA VERA TORO', 'Logística', '410', '', '', '', ''], [2, '44444444-4', '', 'PEDRO JOSÉ PÉREZ ROJAS', 'Formación General', '410', '', '', '', '']]);
+  hoja('2° Medio', [[1, '55555555-5', '', 'ROOD-SHNYDER DUME', 'Formación General', '310', '', '', '', '']]);
   hoja('Se Va', [[1, '2° medio', 'X', '310', '44444444-4', '', 'Y', 'Se Va']]);
   const xls = path.join(dir, 'nomina-ficticia.xlsx'); X.writeFile(wb, xls);
   const a = generar(xls);
-  ok('lee los 4 estudiantes', a.length === 4, String(a.length));
+  ok('lee los 5 estudiantes', a.length === 5, String(a.length));
   const cam = a.find(x => x.rut === '33333333-3');
   ok('«Logística» queda como especialidad Administración + mención Logística', cam && cam.esp === 'Administración' && cam.men === 'Logística');
   ok('separa nombres y apellidos (JOSÉ MARÍA | PÉREZ | ÁLVAREZ)', (x => x.nom === 'JOSÉ MARÍA' && x.pat === 'PÉREZ' && x.mat === 'ÁLVAREZ')(a.find(x => x.rut === '11111111-1')));
@@ -41,6 +42,7 @@ const seccion = t => console.log(`\n${t}`);
   ok('el correo queda en minúsculas', a.find(x => x.rut === '11111111-1').correo === 'apoderada.test@example.invalid');
   ok('«Se Va» marca al estudiante', a.find(x => x.rut === '44444444-4').estado === 'Se va');
   const sqlTxt = sql(a); ok('el SQL no contiene sentencias peligrosas (solo insert/commit/select)', !/drop |delete |truncate /i.test(sqlTxt));
+  ok('un estudiante con un solo apellido se carga sin error (apellido materno vacío, no nulo)', /'ROOD-SHNYDER', 'DUME', ''/.test(sqlTxt));
   const archivoSql = path.join(dir, 'nomina-prueba.sql'); fs.writeFileSync(archivoSql, sqlTxt);
 
   seccion('2) Migración 012 (y se puede repetir)');
@@ -52,7 +54,7 @@ const seccion = t => console.log(`\n${t}`);
   const mig = path.join(RAIZ, 'supabase/migraciones/012_nomina_estudiantes.sql');
   try { psql(mig); psql(mig); registrar('se aplica dos veces sin errores', true); } catch (e) { registrar('se aplica', false, e.stderr.toString().slice(0, 300)); process.exit(1); }
   try { psql(archivoSql); psql(archivoSql); registrar('la carga de datos se aplica (y repetirla no duplica)', true); } catch (e) { registrar('la carga se aplica', false, e.stderr.toString().slice(0, 300)); process.exit(1); }
-  ok('quedan 4 estudiantes', Number((await db.admin('select count(*) n from public.nomina')).rows[0].n) === 4);
+  ok('quedan 5 estudiantes', Number((await db.admin('select count(*) n from public.nomina')).rows[0].n) === 5);
 
   seccion('3) Seguridad: solo funcionarios');
   await db.admin("update public.config set clave_hash = extensions.crypt('clave-encargados-ficticia', extensions.gen_salt('bf')), clave_interna_hash = extensions.crypt('clave-funcionarios-ficticia', extensions.gen_salt('bf')) where id");
@@ -78,7 +80,7 @@ const seccion = t => console.log(`\n${t}`);
   ok('un texto muy corto no devuelve nada', (await db.rpc('buscar_nomina', { p_clave: tok, p_rut: null, p_texto: 'jo' }, B)).length === 0);
   ok('un RUT que no existe devuelve lista vacía', (await db.rpc('buscar_nomina', { p_clave: tok, p_rut: '99999999-9', p_texto: null }, B)).length === 0);
   ok('la inyección SQL en el texto no rompe nada', (await db.rpc('buscar_nomina', { p_clave: tok, p_rut: null, p_texto: "'; drop table public.nomina; --" }, B)).length === 0
-    && Number((await db.admin('select count(*) n from public.nomina')).rows[0].n) === 4);
+    && Number((await db.admin('select count(*) n from public.nomina')).rows[0].n) === 5);
   const mencion = (await db.rpc('buscar_nomina', { p_clave: tok, p_rut: '33333333-3', p_texto: null }, B))[0];
   ok('especialidad y mención llegan separadas', mencion.especialidad === 'Administración' && mencion.mencion === 'Logística');
 

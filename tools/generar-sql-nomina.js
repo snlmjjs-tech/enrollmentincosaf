@@ -27,7 +27,7 @@ function celular(v) {
   if (d.length === 11 && d.startsWith('569')) return '+56 9 ' + d.slice(3);
   return String(v || '').trim();
 }
-const q = v => (v === undefined || v === null || String(v).trim() === '' ? 'null' : "'" + String(v).trim().replace(/'/g, "''") + "'");
+const q = v => (v === undefined || v === null || (String(v).trim() === '' && v !== '') ? 'null' : "'" + String(v).trim().replace(/'/g, "''") + "'");
 const ESP = { 'Contabilidad': ['Contabilidad', ''], 'Conectividad y Redes': ['Conectividad y Redes', ''], 'Administración': ['Administración', ''],
   'Logística': ['Administración', 'Logística'], 'Recursos Humanos': ['Administración', 'Recursos Humanos'] };
 const ESTADOS = { 'nuevo': 'Nuevo', 'continúa': 'Continúa', 'continua': 'Continúa', 'se va': 'Se va' };
@@ -63,7 +63,7 @@ function generar(archivo) {
 function sql(alumnos) {
   const l = ['-- Nómina 2027 (datos personales: no publicar). Requiere la migración 012.', 'begin;'];
   for (const a of alumnos) {
-    l.push(`insert into public.nomina (rut, nombres, apellido_pat, apellido_mat, curso, especialidad, mencion, estado, apod_nombres, apod_ap_pat, apod_ap_mat, apod_celular, apod_correo) values (${[a.rut, a.nom, a.pat, a.mat, a.curso, a.esp, a.men, a.estado, a.aN, a.aP, a.aM, a.cel, a.correo].map(q).join(', ')}) on conflict (rut) do update set nombres = excluded.nombres, apellido_pat = excluded.apellido_pat, apellido_mat = excluded.apellido_mat, curso = excluded.curso, especialidad = excluded.especialidad, mencion = excluded.mencion, estado = excluded.estado, apod_nombres = excluded.apod_nombres, apod_ap_pat = excluded.apod_ap_pat, apod_ap_mat = excluded.apod_ap_mat, apod_celular = excluded.apod_celular, apod_correo = excluded.apod_correo;`);
+    l.push(`insert into public.nomina (rut, nombres, apellido_pat, apellido_mat, curso, especialidad, mencion, estado, apod_nombres, apod_ap_pat, apod_ap_mat, apod_celular, apod_correo) values (${[a.rut, a.nom || '', a.pat || '', a.mat || '', a.curso, a.esp, a.men, a.estado, a.aN, a.aP, a.aM, a.cel, a.correo].map(q).join(', ')}) on conflict (rut) do update set nombres = excluded.nombres, apellido_pat = excluded.apellido_pat, apellido_mat = excluded.apellido_mat, curso = excluded.curso, especialidad = excluded.especialidad, mencion = excluded.mencion, estado = excluded.estado, apod_nombres = excluded.apod_nombres, apod_ap_pat = excluded.apod_ap_pat, apod_ap_mat = excluded.apod_ap_mat, apod_celular = excluded.apod_celular, apod_correo = excluded.apod_correo;`);
   }
   l.push('commit;', `select count(*) as estudiantes_cargados from public.nomina;`);
   return l.join('\n') + '\n';
