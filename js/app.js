@@ -1864,6 +1864,58 @@ function descargarExcel(){
   XLSX.writeFile(wb, filtrado ? "Matriculas_INCOSAF_2027_filtrado.xlsx" : "Matriculas_INCOSAF_2027.xlsx");
 }
 
+/* ---------- Descargar el Excel y vaciar la base (para no dejar datos guardados en Supabase) ----------
+   Descarga TODAS las matrículas a un Excel y, solo después de que la persona confirme escribiendo VACIAR, borra de la base
+   exactamente esas matrículas. El contador de folio NO se reinicia: las siguientes matrículas continúan la numeración. */
+let vaciarPendiente = null;     // { claves: [...], cantidad, archivo }
+function nombreArchivoVaciar(lista){
+  const n = lista.map(r => Number(r.folio)).filter(x => !isNaN(x));
+  const rango = n.length ? `_folios_${Math.min(...n)}-${Math.max(...n)}` : "";
+  const d = new Date(), p = x => String(x).padStart(2, "0");
+  return `Matriculas_INCOSAF_2027${rango}_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.xlsx`;
+}
+async function descargarYVaciar(){
+  if (!registros.length){ aviso("Sin datos", "No hay matrículas en la base para descargar."); return; }
+  if (filasCrudas.length !== registros.length){
+    aviso("No se puede vaciar todavía", "Hay matrículas que no se pudieron abrir (llave del colegio bloqueada o incorrecta). Desbloquea los datos y vuelve a intentarlo: no se borra nada si el Excel no tiene todas.");
+    return;
+  }
+  const lista = registros.slice();
+  const archivo = nombreArchivoVaciar(lista);
+  const ws = XLSX.utils.json_to_sheet(filasParaExcel(lista));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Matrículas 2027");
+  XLSX.writeFile(wb, archivo);
+  vaciarPendiente = { claves: lista.map(r => r._key), cantidad: lista.length, archivo };
+  let sig = "";
+  try{ sig = await rpc("ver_siguiente_folio", { p_clave: tokenAdmin }); }catch(e){ console.error(e); }
+  document.getElementById("vaciarArchivo").textContent = archivo;
+  document.getElementById("vaciarCantidad").textContent = String(lista.length);
+  document.getElementById("vaciarSiguiente").textContent = sig ? `La próxima matrícula tendrá el folio N° ${sig}.` : "";
+  document.getElementById("vaciarConfirmar").value = "";
+  document.getElementById("vaciarEstado").textContent = "";
+  document.getElementById("btnVaciarOk").disabled = false;
+  abrir("ovVaciar");
+}
+async function confirmarVaciar(){
+  if (!vaciarPendiente) return;
+  const est = document.getElementById("vaciarEstado");
+  if (document.getElementById("vaciarConfirmar").value.trim().toUpperCase() !== "VACIAR"){ est.textContent = "Escribe la palabra VACIAR para confirmar."; return; }
+  const btn = document.getElementById("btnVaciarOk"); btn.disabled = true;
+  const { claves, cantidad } = vaciarPendiente;
+  let hechas = 0, fallidas = 0;
+  for (const k of claves){
+    try{ await rpc("eliminar_matricula", { p_clave: tokenAdmin, p_id: k }); hechas++; }catch(e){ console.error(e); fallidas++; }
+    est.textContent = `Borrando… ${hechas + fallidas} de ${cantidad}`;
+  }
+  vaciarPendiente = null;
+  cerrar("ovVaciar");
+  await cargarAdmin();
+  aviso(fallidas ? "Vaciado con avisos" : "Base vaciada", fallidas
+    ? `Se borraron ${hechas} matrículas y ${fallidas} no se pudieron borrar (siguen en la base). Vuelve a intentarlo.`
+    : `Se borraron ${hechas} matrículas de la base. Quedan solo en el Excel descargado: guárdalo en un lugar seguro.`);
+}
+
 // Mismas columnas y orden que la plantilla "Nómina" del colegio, para subir los estudiantes al libro digital
 function descargarExcelLibro(){
   if (!registrosVisibles.length){ aviso("Sin datos","No hay matrículas para exportar con el filtro actual."); return; }
@@ -2105,7 +2157,7 @@ if (MODO_APODERADO){
    Solo se pueden invocar las funciones de esta lista. */
 const ACCIONES = {
   abrirCargarCodigo, abrirContadorFolio, actualizarLugarTrabajo, aplicarFiltrosAdmin, cargarPrematricula, cerrar, cerrarAcceso,
-  copiarLinkApoderado, descargarExcel, descargarExcelLibro, eliminarMatricula, finalizarMatricula, guardarContadorFolio,
+  copiarLinkApoderado, descargarYVaciar, confirmarVaciar, descargarExcel, descargarExcelLibro, eliminarMatricula, finalizarMatricula, guardarContadorFolio,
   guardarFolioFicha, certificadoPdfFinal, certificadoPdfFicha, imprimirMemos, confirmarMatriculador, iniciarFicha, limpiarFiltrosAdmin, mostrar, mostrarQR, nuevaMatricula, pedirClaveAdmin,
   toggleSub, validarClave, volverInicio, alternarClave, verPrivacidad,
   // varios estudiantes y correo
