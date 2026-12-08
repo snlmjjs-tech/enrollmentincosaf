@@ -6,11 +6,11 @@
 -- Todas deben decir OK; «INFO» es solo información.
 -- No muestra claves, hashes ni datos personales.
 -- =====================================================================================================
-with tablas(t) as (values ('matriculas'), ('prematriculas'), ('config'), ('sesiones'), ('intentos'), ('auditoria'), ('solicitudes')),
+with tablas(t) as (values ('matriculas'), ('prematriculas'), ('config'), ('sesiones'), ('intentos'), ('auditoria'), ('solicitudes'), ('nomina')),
 publicas(f) as (values ('iniciar_sesion'), ('cerrar_sesion'), ('validar_token'), ('obtener_folio'), ('guardar_matricula'), ('listar_matriculas'),
   ('actualizar_matricula'), ('eliminar_matricula'), ('ver_siguiente_folio'), ('establecer_siguiente_folio'), ('cambiar_folio_matricula'),
   ('listar_auditoria'), ('crear_prematricula'), ('cargar_prematricula'), ('eliminar_prematricula'),
-  ('reservar_folios'), ('guardar_solicitud'), ('reservar_envio'), ('registrar_envio'))
+  ('reservar_folios'), ('guardar_solicitud'), ('reservar_envio'), ('registrar_envio'), ('buscar_nomina'))
 select * from (
   -- 1. Tablas
   select 1 as orden, 'Tabla public.' || t as comprobacion,

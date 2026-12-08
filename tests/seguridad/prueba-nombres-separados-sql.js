@@ -33,9 +33,9 @@ const sep = (e, a, su) => (p) => { Object.assign(p.estudiante, e || {}); Object.
 
 (async () => {
   seccion('0) Producción ANTES de la migración 008: base de seguridad + 002 a 007, con la validación sin los campos');
-  const esquema = fs.readFileSync(path.join(RAIZ, 'supabase/schema.sql'), 'utf8');
+  const esquema = fs.readFileSync(path.join(RAIZ, 'supabase/schema.sql'), 'utf8').replace(/-- -{10} Nómina de estudiantes[\s\S]*?(?=-- -{10} Si vienes de Firebase)/, '');   // la nómina (012) es posterior a estas migraciones
   const anterior = esquema.split("'nombre','nombres','apellidoPaterno','apellidoMaterno',").join("'nombre',");
-  if (anterior === esquema || anterior.includes('apellidoPaterno')) { registrar('(preparación) se pudo armar el esquema anterior', false, 'el esquema actual no tiene la forma esperada'); process.exit(1); }
+  if (anterior === esquema || anterior.includes("'apellidoPaterno'")) { registrar('(preparación) se pudo armar el esquema anterior', false, 'el esquema actual no tiene la forma esperada'); process.exit(1); }
   const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nom-')), 'schema_anterior.sql'); fs.writeFileSync(tmp, anterior);
   const mig = n => path.join(RAIZ, 'supabase/migraciones', n);
   for (const f of [tmp, mig('002_matricula_multiple.sql'), mig('003_cifrado.sql'), mig('004_promedio_egreso_8vo.sql'), mig('005_sin_detalle_sensible.sql'), mig('006_especialidad.sql'), mig('007_nombre_social.sql')]) {

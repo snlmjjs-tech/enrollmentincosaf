@@ -122,17 +122,6 @@ let filasCrudas = [];              // lo que devolvió el servidor al listar (pa
 let llaveColegio = null;           // llave privada del colegio YA ABIERTA (solo en memoria, no exportable)
 let temporizadorLlave = null;      // bloqueo automático por inactividad
 
-/* ---------- Nómina de alumnos 2026 (autocompletar comuna de estudiantes antiguos) ---------- */
-let nomina2026 = null;
-// ⚠️ Este archivo se serviría públicamente desde el sitio: NO lo publiques con datos reales de estudiantes.
-//    (La búsqueda de estudiantes antiguos debería hacerse en el servidor, no con un archivo público.)
-fetch("nomina2026.json").then(r => r.ok ? r.json() : null).then(datos => {
-  if (!datos) return;
-  nomina2026 = datos;
-  const dl = document.getElementById("listaNomina2026");
-  dl.replaceChildren(...Object.values(datos).map(a => el("option", { value: String(a.nombre ?? "") })));
-}).catch(err => console.error("Nómina 2026:", err));
-
 // Comunas de la Región de O'Higgins (el colegio está en San Fernando): se escribe y se elige de la lista, sin errores de tipeo
 const COMUNAS_REGION = ["San Fernando", "Chépica", "Chimbarongo", "Codegua", "Coinco", "Coltauco", "Doñihue", "Graneros", "La Estrella", "Las Cabras", "Litueche", "Lolol", "Machalí", "Malloa", "Marchihue", "Mostazal", "Nancagua", "Navidad", "Olivar", "Palmilla", "Paredones", "Peralillo", "Peumo", "Pichidegua", "Pichilemu", "Placilla", "Pumanque", "Quinta de Tilcoco", "Rancagua", "Rengo", "Requínoa", "San Vicente", "Santa Cruz"];
 const sinTildes = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
@@ -192,36 +181,79 @@ document.getElementById("e_viveApod").addEventListener("change", () => {
   } else { document.querySelectorAll('input[name="a_vive"]').forEach(r => { if (r.value === "si") r.checked = false; }); }
 });
 ["e_dir", "e_comuna"].forEach(id => document.getElementById(id).addEventListener("input", sincronizarViveApoderado));
+
+/* ---------- Nómina 2027: autocompletar al escribir el RUT o el nombre (solo personal) ----------
+   La nómina vive en una tabla privada de la base (migración 012). La búsqueda exige la sesión de funcionarios: las familias que
+   usan el enlace de pre-matrícula no la tienen. Solo se completan los campos VACÍOS (no se pisa lo que la persona ya escribió). */
 document.getElementById("e_comuna").addEventListener("change", sincronizarViveApoderado);
 
-function buscarEnNomina(n = 1){
-  if (tipoDe(n) !== "antiguo" || !nomina2026) return;
-  const hint = $(eid(n, "nomina_hint"));
-  const rutVal = $(eid(n, "rut")).value.trim();
-  const nombreVal = $(eid(n, "nombre")).value.trim().toLowerCase();
-  let alumno = null, rutKey = null;
-  if (rutValido(rutVal)){
-    rutKey = limpiarRut(rutVal);
-    alumno = nomina2026[rutKey] || null;
-  }
-  if (!alumno && nombreVal){
-    const encontrado = Object.entries(nomina2026).find(([,a]) => a.nombre.toLowerCase() === nombreVal);
-    if (encontrado){ rutKey = encontrado[0]; alumno = encontrado[1]; }
-  }
-  if (!alumno){ hint.textContent = ""; hint.classList.remove("err"); return; }
-  const eNombre = $(eid(n, "nombre"));
-  if (!eNombre.value.trim()) ponerNombrePersona(eid(n, "nombre").replace(/_nombre$/, ""), { nombre: alumno.nombre });
-  const eRut = $(eid(n, "rut"));
-  if (!eRut.value.trim() && rutKey) eRut.value = formatearRut(rutKey);
-  const eComuna = $(eid(n, "comuna"));
-  if (!eComuna.value.trim() && alumno.comuna) ponerValor(eComuna, alumno.comuna);
-  const retirado = alumno.estado === "Retirado";
-  hint.classList.toggle("err", retirado);
-  hint.textContent = `📋 Encontrado en la nómina 2026: ${alumno.nombre} — Curso 2026: ${alumno.curso || "—"} — Comuna: ${alumno.comuna || "—"}`
-    + (retirado ? " — ⚠️ Figura como RETIRADO en 2026." : "");
+let nominaDisponible = true;          // pasa a false si la base aún no tiene la migración 012 (la página sigue funcionando igual)
+const nominaBusqueda = {};            // última consulta por estudiante, para no repetirla
+function nominaNombreCompleto(a){ return [a.nombres, a.apellidoPaterno, a.apellidoMaterno].filter(Boolean).join(" "); }
+function nominaLlenarVacio(id, val){
+  const c = $(id); if (!c || !val || String(c.value || "").trim()) return;
+  ponerValor(c, String(val));
 }
-document.getElementById("e_rut").addEventListener("blur", () => buscarEnNomina(1));
-document.getElementById("e_nombre").addEventListener("blur", () => buscarEnNomina(1));
+function nominaAplicar(n, a, pisarNombre){
+  const pref = eid(n, "nombre").replace(/_nombre$/, "");
+  if (pisarNombre || !$(`${pref}_nombres`).value.trim()) ponerNombrePersona(pref, { nombres: a.nombres, apellidoPaterno: a.apellidoPaterno, apellidoMaterno: a.apellidoMaterno, nombre: nominaNombreCompleto(a) });
+  componerNombre(pref);
+  const eRut = $(eid(n, "rut"));
+  if (a.rut && (pisarNombre || !eRut.value.trim())) eRut.value = formatearRut(a.rut);
+  const campoCurso = $(eid(n, tipoDe(n) === "antiguo" ? "cursoAnt" : "cursoNuevo"));
+  if (campoCurso && a.curso && !campoCurso.value){ campoCurso.value = a.curso; actualizarEspecialidad(n); }
+  if (a.especialidad && ["3° Medio", "4° Medio"].includes(cursoElegido(n))){
+    const esp = $(eid(n, "especialidad")); if (esp && !esp.value){ esp.value = a.especialidad; actualizarEspecialidad(n); }
+    const men = $(eid(n, "mencion")); if (men && a.mencion && !men.value && !men.closest(".bloque-mencion").hidden) men.value = a.mencion;
+  }
+  const p = a.apoderado || {};
+  if (p.nombres || p.apellidoPaterno){
+    if (!$("a_nombres").value.trim() && !$("a_apPat").value.trim()) ponerNombrePersona("a", { nombres: p.nombres, apellidoPaterno: p.apellidoPaterno, apellidoMaterno: p.apellidoMaterno, nombre: nominaNombreCompleto(p) });
+    componerNombre("a");
+  }
+  nominaLlenarVacio("a_cel", p.celular); nominaLlenarVacio("a_mail", p.correo);
+}
+function nominaMensaje(n, a){
+  const hint = $(eid(n, "nomina_hint")); if (!hint) return;
+  const retirado = a.estado === "Se va";
+  hint.classList.toggle("err", retirado);
+  hint.textContent = `📋 Encontrado en la nómina 2027: ${nominaNombreCompleto(a)} — Curso: ${a.curso || "—"}${a.especialidad ? " · " + a.especialidad : ""}${a.estado ? " — " + a.estado : ""}`
+    + (retirado ? " — ⚠️ Figura como que SE VA del colegio." : "") + " · Revisa y corrige lo que haga falta.";
+}
+async function buscarEnNomina(n = 1){
+  if (!tokenInterno || MODO_APODERADO || !nominaDisponible || !$(eid(n, "rut"))) return;
+  const hint = $(eid(n, "nomina_hint"));
+  const rutTxt = $(eid(n, "rut")).value.trim();
+  const pref = eid(n, "nombre").replace(/_nombre$/, "");
+  const texto = [`${pref}_nombres`, `${pref}_apPat`, `${pref}_apMat`].map(i => $(i).value.trim()).filter(Boolean).join(" ");
+  const usaRut = rutValido(rutTxt);
+  if (!usaRut && texto.replace(/\s/g, "").length < 4) return;
+  const clave = usaRut ? "R" + limpiarRut(rutTxt) : "T" + texto;
+  if (nominaBusqueda[n] === clave) return;
+  nominaBusqueda[n] = clave;
+  let lista;
+  try{ lista = await rpc("buscar_nomina", { p_clave: tokenInterno, p_rut: usaRut ? rutTxt : null, p_texto: usaRut ? null : texto }); }
+  catch(err){
+    if (/buscar_nomina|schema cache|does not exist/i.test(String(err && err.message))) nominaDisponible = false;
+    console.error("Nómina:", err); return;
+  }
+  if (!Array.isArray(lista) || !lista.length){
+    if (hint){ hint.classList.remove("err"); hint.textContent = usaRut ? "No aparece en la nómina 2027: completa los datos a mano." : ""; }
+    return;
+  }
+  if (lista.length === 1){ nominaAplicar(n, lista[0], !usaRut); nominaMensaje(n, lista[0]); return; }
+  if (!hint) return;
+  hint.classList.remove("err");
+  hint.replaceChildren(el("span", { texto: "📋 Hay varios en la nómina 2027, elige uno: " }),
+    ...lista.map(a => el("button", { type: "button", class: "btn-mini", texto: `${nominaNombreCompleto(a)} (${a.curso || "—"})` })));
+  [...hint.querySelectorAll("button")].forEach((b, i) => b.addEventListener("click", () => { nominaAplicar(n, lista[i], true); nominaMensaje(n, lista[i]); }));
+}
+function engancharNomina(n){
+  $(eid(n, "rut")).addEventListener("blur", () => buscarEnNomina(n));
+  const pref = eid(n, "nombre").replace(/_nombre$/, "");
+  [`${pref}_nombres`, `${pref}_apPat`, `${pref}_apMat`].forEach(i => $(i).addEventListener("blur", () => buscarEnNomina(n)));
+}
+engancharNomina(1);
 
 // Modo apoderado: se activa al abrir el link con ?apoderado (desde el QR)
 const MODO_APODERADO = new URLSearchParams(location.search).has("apoderado");
@@ -394,8 +426,7 @@ function crearBloqueEstudiante(n){
   $("estudiantesExtra").append(c);
   const rutInp = $(eid(n, "rut"));
   rutInp.addEventListener("input", () => { rutInp.value = formatearRut(rutInp.value); });
-  rutInp.addEventListener("blur", () => buscarEnNomina(n));
-  $(eid(n, "nombre")).addEventListener("blur", () => buscarEnNomina(n));
+  engancharNomina(n);
   $(eid(n, "nombre")).addEventListener("input", () => { const v = $(`est${n}_vista`); if (v) v.textContent = $(eid(n, "nombre")).value.trim(); });
   aplicarTipo(n, "");
   return n;

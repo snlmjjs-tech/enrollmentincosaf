@@ -359,3 +359,7 @@ ol.compromisos li{margin-bottom:8px}
   .print-memo.memo-normas .firma{margin-top:14pt}
   .print-memo.memo-normas .firma .linea-firma{min-width:0;display:block;font-size:7.5pt}
 }
+
+/* Botones pequeños de la búsqueda en la nómina (varios resultados) */
+.btn-mini{ margin:2px 4px 2px 0; padding:4px 10px; border:1px solid #c7d2e0; border-radius:14px; background:#fff; color:#1a3a6b; font:inherit; font-size:12.5px; cursor:pointer; }
+.btn-mini:hover{ background:#eef3fb; }
