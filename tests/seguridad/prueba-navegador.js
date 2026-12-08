@@ -320,6 +320,37 @@ function servidorEstatico() {
     ok('el enlace del QR es el del modo apoderado', (await pg.textContent('#qrUrl')).endsWith('?apoderado'));
     await pg.context().close();
 
+    seccion('N) Nómina 2027: al escribir el RUT o el nombre se completa la ficha (solo personal)');
+    await db.admin(`insert into public.nomina (rut, nombres, apellido_pat, apellido_mat, curso, especialidad, mencion, estado, apod_nombres, apod_ap_pat, apod_ap_mat, apod_celular, apod_correo) values
+      ('11111111-1','JOSÉ MARÍA','PÉREZ','ÁLVAREZ','4° Medio','Administración','Logística','Continúa','ANA LUISA','ROJAS','DÍAZ','+56 9 12345678','apoderada.test@example.invalid'),
+      ('22222222-2','CAMILA','PÉREZ','SOTO','1° Medio',null,null,'Nuevo',null,null,null,null,null)
+      on conflict (rut) do nothing`);
+    pg = await nuevaPagina(base + '/index.html');
+    await entrarPersonal(pg);
+    await pg.click('.card-btn:nth-child(1)'); await pg.waitForTimeout(400);
+    await pg.fill('#e_rut', '11.111.111-1'); await pg.press('#e_rut', 'Tab'); await pg.waitForTimeout(900);
+    ok('al escribir el RUT completa nombres y apellidos', (await pg.inputValue('#e_nombres')) === 'JOSÉ MARÍA' && (await pg.inputValue('#e_apPat')) === 'PÉREZ' && (await pg.inputValue('#e_apMat')) === 'ÁLVAREZ');
+    ok('completa el curso, la especialidad y la mención', (await pg.inputValue('#e_cursoNuevo')) === '4° Medio' && (await pg.inputValue('#e_especialidad')) === 'Administración' && (await pg.inputValue('#e_mencion')) === 'Logística');
+    ok('completa los datos del apoderado', (await pg.inputValue('#a_nombres')) === 'ANA LUISA' && (await pg.inputValue('#a_apPat')) === 'ROJAS' && (await pg.inputValue('#a_cel')) === '+56 9 12345678' && (await pg.inputValue('#a_mail')) === 'apoderada.test@example.invalid');
+    ok('el nombre completo oculto queda compuesto', (await pg.inputValue('#e_nombre')) === 'JOSÉ MARÍA PÉREZ ÁLVAREZ');
+    ok('muestra el aviso de que lo encontró', /Encontrado en la nómina 2027/.test(await pg.textContent('#e_nomina_hint')));
+    await pg.fill('#a_cel', '+56 9 99999999'); await pg.fill('#e_rut', ''); await pg.fill('#e_rut', '11111111-1'); await pg.press('#e_rut', 'Tab'); await pg.waitForTimeout(500);
+    ok('no pisa lo que la persona ya escribió', (await pg.inputValue('#a_cel')) === '+56 9 99999999');
+    await pg.evaluate(() => { iniciarFicha("nuevo"); }); await pg.waitForTimeout(300);
+    await pg.fill('#e_apPat', 'Pérez'); await pg.press('#e_apPat', 'Tab'); await pg.waitForTimeout(900);
+    ok('por apellido con dos resultados muestra la lista para elegir', (await pg.locator('#e_nomina_hint button').count()) === 2);
+    await pg.locator('#e_nomina_hint button').nth(1).click(); await pg.waitForTimeout(300);
+    ok('al elegir uno se completa la ficha con ese estudiante', ['JOSÉ MARÍA', 'CAMILA'].includes(await pg.inputValue('#e_nombres')) && /^\d/.test(await pg.inputValue('#e_rut')));
+    ok('las consultas usan la búsqueda protegida (buscar_nomina)', estado.consultas.includes('buscar_nomina'));
+    await pg.context().close();
+    // En el enlace de las familias (pre-matrícula) NO se consulta la nómina
+    const antesN = estado.consultas.filter(x => x === 'buscar_nomina').length;
+    pg = await nuevaPagina(base + '/index.html?apoderado');
+    await pg.click('.card-btn:nth-child(1)').catch(() => {}); await pg.waitForTimeout(300);
+    await pg.fill('#e_rut', '11.111.111-1').catch(() => {}); await pg.press('#e_rut', 'Tab').catch(() => {}); await pg.waitForTimeout(700);
+    ok('en el enlace de las familias no se consulta la nómina ni se completa nada', estado.consultas.filter(x => x === 'buscar_nomina').length === antesN && (await pg.inputValue('#e_nombres').catch(() => '')) === '');
+    await pg.context().close();
+
     const despues = (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n;
     console.log(`\n(matrículas ficticias: antes ${antes}, después ${despues})`);
   } catch (e) {
