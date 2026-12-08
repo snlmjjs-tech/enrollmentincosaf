@@ -351,6 +351,28 @@ function servidorEstatico() {
     ok('en el enlace de las familias no se consulta la nómina ni se completa nada', estado.consultas.filter(x => x === 'buscar_nomina').length === antesN && (await pg.inputValue('#e_nombres').catch(() => '')) === '');
     await pg.context().close();
 
+    seccion('V) Descargar el Excel y vaciar la base');
+    const nAntes = (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n;
+    const sigAntes = (await db.admin('select last_value::int v, is_called c from public.folio_2027_seq')).rows[0];
+    ok('(preparación) hay matrículas ficticias para vaciar', nAntes > 0, String(nAntes));
+    pg = await nuevaPagina(base + '/index.html', { descargas: true });
+    await entrarPersonal(pg); await entrarPanel(pg); await pg.waitForTimeout(800);
+    ok('el botón «Descargar Excel y vaciar la base» está en el panel', (await pg.locator('#btnDescargarVaciar').count()) === 1);
+    const [desc] = await Promise.all([pg.waitForEvent('download'), pg.click('#btnDescargarVaciar')]);
+    const nombreXls = desc.suggestedFilename(); const rutaXls = path.join(require('os').tmpdir(), 'vaciar-' + Date.now() + '.xlsx'); await desc.saveAs(rutaXls);
+    ok('se descarga un Excel con fecha y rango de folios en el nombre', /^Matriculas_INCOSAF_2027.*\.xlsx$/.test(nombreXls), nombreXls);
+    const XLSXn = require('xlsx'); const filasXls = XLSXn.utils.sheet_to_json(XLSXn.readFile(rutaXls).Sheets['Matrículas 2027']);
+    ok('el Excel trae TODAS las matrículas de la base', filasXls.length === nAntes, `${filasXls.length} vs ${nAntes}`);
+    ok('al descargar NO se borra nada todavía', (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n === nAntes);
+    ok('aparece la confirmación con la cantidad', (await pg.textContent('#vaciarCantidad')) === String(nAntes) && await pg.isVisible('#ovVaciar'));
+    await pg.fill('#vaciarConfirmar', 'borrar'); await pg.click('#btnVaciarOk'); await pg.waitForTimeout(500);
+    ok('sin escribir VACIAR no se borra nada', (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n === nAntes);
+    await pg.fill('#vaciarConfirmar', 'VACIAR'); await pg.click('#btnVaciarOk'); await pg.waitForTimeout(2500);
+    ok('al confirmar, la base queda sin matrículas', (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n === 0);
+    const sigDespues = (await db.admin('select last_value::int v, is_called c from public.folio_2027_seq')).rows[0];
+    ok('el contador de folio NO se reinicia (las siguientes continúan la numeración)', sigDespues.v === sigAntes.v && sigDespues.c === sigAntes.c, JSON.stringify([sigAntes, sigDespues]));
+    await pg.context().close();
+
     const despues = (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n;
     console.log(`\n(matrículas ficticias: antes ${antes}, después ${despues})`);
   } catch (e) {
