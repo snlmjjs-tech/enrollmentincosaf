@@ -324,6 +324,9 @@ function actualizarEspecialidad(n){
   // La letra del curso solo se pide a los estudiantes antiguos que se matriculan en 4° Medio (de 1° a 3° no se pide)
   const campoLetra = $(eid(n, "letraAnt"));
   if (campoLetra){ const pideLetra = tipoDe(n) === "antiguo" && curso === "4° Medio"; campoLetra.hidden = !pideLetra; if (!pideLetra) campoLetra.value = ""; }
+  // La pregunta de religión solo se hace a quienes se matriculan en 1° o 2° Medio
+  const bRel = b.querySelector(".bloque-rel");
+  if (bRel){ const pideRel = curso === "1° Medio" || curso === "2° Medio"; bRel.hidden = !pideRel; if (!pideRel) b.querySelectorAll(`input[name="${gname(n, "rel")}"]`).forEach(r => r.checked = false); }
   const pide = curso === "3° Medio" || curso === "4° Medio";
   const esp = b.querySelector(".bloque-esp"), men = b.querySelector(".bloque-mencion");
   esp.hidden = !pide;
@@ -645,7 +648,7 @@ function validarEstudiante(n){
   grupo(gname(n, "rep"), "¿Ha repetido algún curso?");
   grupo(gname(n, "pie"), "PIE");
   grupo(gname(n, "salud"), "¿Problema de salud?");
-  grupo(gname(n, "rel"), "Religión (Sí o No)");
+  if (cursoElegido(n) === "1° Medio" || cursoElegido(n) === "2° Medio") grupo(gname(n, "rel"), "Religión (Sí o No)");
   const radio = g => document.querySelector(`input[name="${gname(n, g)}"]:checked`)?.value;
   if (radio("rep") === "si"){
     chk("repCurso", "Curso que repitió", !v("repCurso"));

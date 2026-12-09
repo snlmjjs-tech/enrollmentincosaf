@@ -80,7 +80,7 @@ async function llenar(pg, o) {
   await set('e_procedencia', 'Colegio TEST'); await pg.selectOption('#e_cursoNuevo', o.curso);
   if (o.esp) await pg.selectOption('#e_especialidad', o.esp); if (o.mencion) await pg.selectOption('#e_mencion', o.mencion);
   await radio(pg, 'rep', 'no'); await radio(pg, 'pie', o.pie || 'no'); if (o.pie === 'si') { await set('e_pieDiag', 'DIAGNOSTICO-SECRETO'); await radio(pg, 'pieDoc', 'si'); }
-  await radio(pg, 'rel', 'no'); await radio(pg, 'salud', 'no');
+  if (await pg.isVisible('.bloque-rel')) await radio(pg, 'rel', 'no'); await radio(pg, 'salud', 'no');
   await set('a_nombre', 'Apoderado TEST'); await set('a_rut', o.rutA); await pg.press('#a_rut', 'Tab'); await set('a_edad', '40'); await set('a_dir', 'Calle Ficticia 123 TEST'); await set('a_comuna', 'Comuna TEST'); await set('a_nacionalidad', 'Chilena'); await set('a_cel', '+56 9 0000 0001'); await set('a_mail', o.mailA || '');
   await pg.selectOption('#a_parentesco', { index: 1 }); await pg.check('#consent_datos'); if (o.pie === 'si') await pg.check('#consent_sensibles'); await pg.selectOption('#a_nivel', { index: 1 }); await pg.selectOption('#a_laboral', { index: 1 });
 }
