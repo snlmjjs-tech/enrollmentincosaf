@@ -568,7 +568,7 @@ function llenarDatosPrueba(){
   set("e_dir","Calle de Prueba 393"); set("e_comuna","San Fernando"); set("e_nacionalidad","Chilena");
   set("e_cel","393893"); set("e_mail","");
   if (tipoEstudiante==="nuevo"){ set("e_procedencia","Colegio de Prueba"); set("e_prom8","5,8"); }
-  else { set("e_cursoAnt","1° Medio"); set("e_letraAnt","A"); }
+  else { set("e_cursoAnt","1° Medio"); }
   ["rep","pie","salud"].forEach(g=>{ setRadio(g,"no"); toggleSub(g); }); setRadio("rel","no");
   set("e_obs","Matrícula de prueba — borrar");
   set("a_nombres","Apoderado"); set("a_apPat","de"); set("a_apMat","Prueba"); componerNombre("a"); set("a_rut","12.345.678-5"); set("a_edad","40");
@@ -617,7 +617,6 @@ function validarEstudiante(n){
     chk("prom8", "Promedio de egreso de 8° (una nota de 1,0 a 7,0)", !!parsePromedio(v("prom8")).malo);
   } else if (tipo === "antiguo"){
     chk("cursoAnt", "Curso", !v("cursoAnt"));
-    chk("letraAnt", "Letra del curso", !v("letraAnt"));
   }
   const cursoSel = cursoElegido(n);
   if (cursoSel === "3° Medio" || cursoSel === "4° Medio") chk("especialidad", "Especialidad", !v("especialidad"));
@@ -716,7 +715,7 @@ function leerEstudiante(n){
       celular: v("cel"), correo: v("mail"),
       procedencia: tipo==="nuevo" ? v("procedencia") : "",
       promedio8: tipo==="nuevo" ? (parsePromedio(v("prom8")).valor || "") : "",
-      cursoMatricula: tipo==="antiguo" ? (v("cursoAnt")+" "+v("letraAnt").toUpperCase()) : v("cursoNuevo"),
+      cursoMatricula: tipo==="antiguo" ? v("cursoAnt") : v("cursoNuevo"),
       especialidad: v("especialidad"), mencion: v("mencion"),
       repitencia: radio("rep"), repCurso: v("repCurso"), repAnio: v("repAnio"),
       pie: radio("pie"), pieDiagnostico: v("pieDiag"), pieDocumentacion: radio("pieDoc"),
@@ -954,8 +953,8 @@ function llenarEstudiante(n, x){
   else {
     const curso = (E.cursoMatricula || E.cursoAnterior || "").trim();
     const partes = curso.split(" ");
-    const letra = partes.length>2 ? partes.pop() : "";
-    set("cursoAnt", partes.join(" ")); set("letraAnt", letra);
+    if (partes.length>2) partes.pop();      // matrículas antiguas guardadas con letra («2° Medio A»): se ignora la letra
+    set("cursoAnt", partes.join(" "));
   }
   actualizarEspecialidad(n); set("especialidad", E.especialidad || ""); actualizarEspecialidad(n); set("mencion", E.mencion || "");
   const g = gname;
