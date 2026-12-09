@@ -331,11 +331,11 @@ function servidorEstatico() {
     await pg.fill('#e_rut', '11.111.111-1'); await pg.press('#e_rut', 'Tab'); await pg.waitForTimeout(900);
     ok('al escribir el RUT completa nombres y apellidos', (await pg.inputValue('#e_nombres')) === 'JOSÉ MARÍA' && (await pg.inputValue('#e_apPat')) === 'PÉREZ' && (await pg.inputValue('#e_apMat')) === 'ÁLVAREZ');
     ok('completa el curso, la especialidad y la mención', (await pg.inputValue('#e_cursoNuevo')) === '4° Medio' && (await pg.inputValue('#e_especialidad')) === 'Administración' && (await pg.inputValue('#e_mencion')) === 'Logística');
-    ok('completa los datos del apoderado', (await pg.inputValue('#a_nombres')) === 'ANA LUISA' && (await pg.inputValue('#a_apPat')) === 'ROJAS' && (await pg.inputValue('#a_cel')) === '+56 9 12345678' && (await pg.inputValue('#a_mail')) === 'apoderada.test@example.invalid');
+    ok('completa los datos del apoderado', (await pg.inputValue('#a_nombres')) === 'ANA LUISA' && (await pg.inputValue('#a_apPat')) === 'ROJAS' && (await pg.inputValue('#a_cel')) === '+569 1234 5678' && (await pg.inputValue('#a_mail')) === 'apoderada.test@example.invalid');
     ok('el nombre completo oculto queda compuesto', (await pg.inputValue('#e_nombre')) === 'JOSÉ MARÍA PÉREZ ÁLVAREZ');
     ok('muestra el aviso de que lo encontró', /Encontrado en la nómina 2027/.test(await pg.textContent('#e_nomina_hint')));
-    await pg.fill('#a_cel', '+56 9 99999999'); await pg.fill('#e_rut', ''); await pg.fill('#e_rut', '11111111-1'); await pg.press('#e_rut', 'Tab'); await pg.waitForTimeout(500);
-    ok('no pisa lo que la persona ya escribió', (await pg.inputValue('#a_cel')) === '+56 9 99999999');
+    await pg.fill('#a_cel', '+569 9999 9999'); await pg.fill('#e_rut', ''); await pg.fill('#e_rut', '11111111-1'); await pg.press('#e_rut', 'Tab'); await pg.waitForTimeout(500);
+    ok('no pisa lo que la persona ya escribió', (await pg.inputValue('#a_cel')) === '+569 9999 9999');
     await pg.evaluate(() => { iniciarFicha("nuevo"); }); await pg.waitForTimeout(300);
     await pg.fill('#e_apPat', 'Pérez'); await pg.press('#e_apPat', 'Tab'); await pg.waitForTimeout(900);
     ok('por apellido con dos resultados muestra la lista para elegir', (await pg.locator('#e_nomina_hint button').count()) === 2);
@@ -371,6 +371,31 @@ function servidorEstatico() {
     ok('al confirmar, la base queda sin matrículas', (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n === 0);
     const sigDespues = (await db.admin('select last_value::int v, is_called c from public.folio_2027_seq')).rows[0];
     ok('el contador de folio NO se reinicia (las siguientes continúan la numeración)', sigDespues.v === sigAntes.v && sigDespues.c === sigAntes.c, JSON.stringify([sigAntes, sigDespues]));
+    await pg.context().close();
+
+    seccion('W) Celular con +569 y promedio con coma automática');
+    pg = await nuevaPagina(base + '/index.html');
+    await entrarPersonal(pg);
+    await pg.click('.card-btn:nth-child(1)'); await pg.waitForTimeout(400);
+    ok('los celulares ya traen «+569» al abrir la ficha', (await pg.inputValue('#e_cel')) === '+569 ' && (await pg.inputValue('#a_cel')) === '+569 ');
+    await pg.click('#e_cel'); await pg.keyboard.type('12345678');
+    ok('al escribir 8 dígitos queda +569 1234 5678', (await pg.inputValue('#e_cel')) === '+569 1234 5678', await pg.inputValue('#e_cel'));
+    await pg.fill('#a_cel', '987654321'); ok('un número pegado de 9 dígitos con 9 inicial se normaliza', (await pg.inputValue('#a_cel')) === '+569 8765 4321', await pg.inputValue('#a_cel'));
+    await pg.fill('#a_cel', '+56 9 8765 4321'); ok('un número con el formato antiguo queda igual que los demás', (await pg.inputValue('#a_cel')) === '+569 8765 4321', await pg.inputValue('#a_cel'));
+    await pg.fill('#a_cel', '+569 '); await pg.click('#a_cel'); await pg.keyboard.press('End'); await pg.keyboard.type('+56 9 8765 4321');
+    ok('un número completo escrito después del +569 no repite el prefijo', (await pg.inputValue('#a_cel')) === '+569 8765 4321', await pg.inputValue('#a_cel'));
+    await pg.fill('#a_cel', '+569 '); await pg.fill('#e_cel', '+569 ');
+    const err = await pg.evaluate(() => { document.querySelector('#ficha button[type=submit]').click(); return document.getElementById('avisoTexto') ? document.getElementById('avisoTexto').textContent : ''; });
+    await pg.waitForTimeout(400);
+    ok('solo el prefijo +569 cuenta como celular vacío (se pide completar)', /Celular/.test(await pg.evaluate(() => document.body.innerText)));
+    await pg.evaluate(() => { cerrar('ovAviso'); });
+    await pg.click('#e_prom8').catch(() => {}); await pg.evaluate(() => { const t = document.querySelector('input[name="tipo_1"][value="nuevo"]'); if (t) { t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); } });
+    await pg.fill('#e_prom8', ''); await pg.click('#e_prom8'); await pg.keyboard.type('70');
+    ok('el promedio 70 se transforma en 7,0', (await pg.inputValue('#e_prom8')) === '7,0', await pg.inputValue('#e_prom8'));
+    await pg.fill('#e_prom8', '58'); ok('58 → 5,8', (await pg.inputValue('#e_prom8')) === '5,8');
+    await pg.fill('#e_prom8', '685'); ok('685 → 6,85', (await pg.inputValue('#e_prom8')) === '6,85');
+    await pg.fill('#e_prom8', '5,8'); ok('si ya trae coma queda igual (5,8)', (await pg.inputValue('#e_prom8')) === '5,8');
+    await pg.fill('#e_prom8', '6.5'); ok('el punto se cambia por coma (6,5)', (await pg.inputValue('#e_prom8')) === '6,5');
     await pg.context().close();
 
     const despues = (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n;
