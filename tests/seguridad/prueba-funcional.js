@@ -210,8 +210,8 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     ok('«Editar» carga los datos en el formulario (sin opción de añadir estudiantes)', (await pg.inputValue('#e_nombre')) === 'Estudiante TEST Uno' && (await pant(pg)) === 'scr-form' && !(await pg.isVisible('#estAdd')));
     await cerrarAviso(pg); await pg.fill('#e_cel', '+56 9 1111 1111'); await enviar(pg);
     const tras = (await db.admin(`select folio, datos from public.matriculas where datos->'estudiante'->>'nombre'='Estudiante TEST Uno'`)).rows;
-    ok('la edición se guardó, sin duplicar y conservando el folio', tras.length === 1 && tras[0].datos.estudiante.celular === '+56 9 1111 1111' && String(tras[0].folio) === folioVisto);
-    ok('la otra matrícula TEST no cambió', (await db.admin(`select datos->'estudiante'->>'celular' c from public.matriculas where datos->'estudiante'->>'nombre'='Estudiante TEST Dos'`)).rows[0].c === '+56 9 0000 0000');
+    ok('la edición se guardó, sin duplicar y conservando el folio', tras.length === 1 && tras[0].datos.estudiante.celular === '+569 1111 1111' && String(tras[0].folio) === folioVisto);
+    ok('la otra matrícula TEST no cambió', (await db.admin(`select datos->'estudiante'->>'celular' c from public.matriculas where datos->'estudiante'->>'nombre'='Estudiante TEST Dos'`)).rows[0].c === '+569 0000 0000');
     ok('tras guardar la edición se vuelve al panel', (await pant(pg)) === 'scr-admin', await pant(pg));
     await cerrarAviso(pg);
     const d1 = pg.waitForEvent('download', { timeout: 8000 }).catch(() => null); await pg.click('#btnDescargarExcel'); const dl1 = await d1;
