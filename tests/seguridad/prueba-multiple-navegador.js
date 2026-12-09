@@ -246,7 +246,7 @@ const H = [
     ok('al editar un hermano solo se carga SU ficha (sin el botón de añadir estudiantes)', (await pg.inputValue('#e_nombre')) === 'Beto TEST Dos' && !(await pg.isVisible('#estAdd')) && (await pg.evaluate(() => document.querySelectorAll('.est-bloque').length)) === 1);
     await cerrarAviso(pg); await pg.fill('#e_cel', '+56 9 7777 7777'); await enviar(pg);
     const tras = await filasDe(sol.id);
-    ok('editar a un hermano no altera a los otros dos ni su solicitud', tras[1].datos.estudiante.celular === '+569 7777 7777' && tras[0].datos.estudiante.celular === '+56 9 0000 0000' && tras[2].datos.estudiante.celular === '+56 9 0000 0000' && tras.length === 3);
+    ok('editar a un hermano no altera a los otros dos ni su solicitud', tras[1].datos.estudiante.celular === '+569 7777 7777' && tras[0].datos.estudiante.celular === '+56 9 0000 0000' && tras[2].datos.estudiante.celular === '+56 9 0000 0000' && tras.length === 3, JSON.stringify(tras.map(t => t.datos.estudiante.celular)));
     await cerrarAviso(pg);
     const dl = pg.waitForEvent('download', { timeout: 8000 }).catch(() => null); await pg.click('#btnDescargarExcel'); const arch = await dl;
     let XLSX = null; try { XLSX = require('xlsx'); } catch (e) { /* opcional */ }
