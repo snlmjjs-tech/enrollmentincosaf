@@ -43,7 +43,7 @@ function servidorEstatico() {
 
 (async () => {
   // Base limpia con el esquema nuevo y claves ficticias
-  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql']) {   // la página nueva necesita las dos
+  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql', 'supabase/migraciones/013_responsable_al_eliminar.sql']) {   // la página nueva necesita las dos
     execFileSync('psql', ['-h', '127.0.0.1', '-p', String(PUERTO_PG), '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
   }
   await db.admin(`update public.config set modo_transicion = false`);

@@ -734,6 +734,7 @@
   <div class="modal">
     <h3>Eliminar matrícula</h3>
     <p>¿Confirmas eliminar la matrícula de <b id="nombreEliminar"></b>? Esta acción no se puede deshacer.</p>
+    <div class="field"><label for="inEliminador">Tu nombre (quien elimina) <span class="req">*</span></label><input type="text" id="inEliminador" maxlength="80" autocomplete="off"><div class="hint">Queda registrado junto con el folio y la hora.</div><div class="hint" id="errEliminador" style="color:var(--error)"></div></div>
     <div class="modal-btns">
       <button class="btn btn-ghost" data-click="cerrar" data-args='["ovEliminar"]'>Cancelar</button>
       <button class="btn" style="background:var(--error);color:#fff" id="btnConfirmarEliminar" data-click="eliminarMatricula">Eliminar definitivamente</button>
@@ -789,7 +790,7 @@
 
 <script src="js/cifrado.js?v=20261121"></script>
 <script src="js/llave-publica.js?v=20261121"></script>
-<script src="js/app.js?v=20261223"></script>
+<script src="js/app.js?v=20261224"></script>
 <script src="js/ui.js?v=20261121"></script>
 </body>
 </html>

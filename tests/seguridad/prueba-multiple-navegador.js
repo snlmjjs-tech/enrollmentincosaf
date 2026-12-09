@@ -107,7 +107,7 @@ const H = [
 ];
 
 (async () => {
-  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql']) execFileSync('psql', ['-h', '127.0.0.1', '-p', PUERTO, '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
+  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql', 'supabase/migraciones/013_responsable_al_eliminar.sql']) execFileSync('psql', ['-h', '127.0.0.1', '-p', PUERTO, '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
   await db.admin(`update public.config set modo_transicion=false; update public.config set clave_script_hash = extensions.crypt('${SECRETO}', extensions.gen_salt('bf')) where id; delete from public.intentos; delete from public.sesiones`);
   await db.admin(`delete from public.matriculas; delete from public.solicitudes; delete from public.prematriculas`);   // base local desechable: arranca vacía
   const srv = await servir(); base = `http://127.0.0.1:${srv.address().port}`; navegador = await ayuda.sinMayusculas(await chromium.launch());
@@ -255,7 +255,7 @@ const H = [
       ok('el Excel incluye solicitud, posición, cantidad y estado del correo', ['Solicitud', 'N° en la solicitud', 'Estudiantes en la solicitud', 'Estado del correo'].every(c => enc.includes(c)) && m.length - 1 === 3);
     } else console.log('  (Excel: lectura omitida; paquete xlsx no disponible en esta máquina)');
     const hBeto = await pg.evaluate(() => [...document.querySelectorAll('#tbodyAdmin tr')].findIndex(t => t.innerText.includes('Beto TEST Dos')) + 1);
-    await pg.click(`#tbodyAdmin tr:nth-child(${hBeto}) .btn-del[title^="Eliminar"]`); await pg.waitForTimeout(300); await pg.click('#btnConfirmarEliminar'); await pg.waitForTimeout(900);
+    await pg.click(`#tbodyAdmin tr:nth-child(${hBeto}) .btn-del[title^="Eliminar"]`); await pg.waitForTimeout(300); await pg.fill('#inEliminador', 'Funcionaria TEST'); await pg.click('#btnConfirmarEliminar'); await pg.waitForTimeout(900);
     ok('eliminar a un hermano deja a los otros dos, aún relacionados', (await filasDe(sol.id)).length === 2 && (await pg.evaluate(() => document.querySelectorAll('#tbodyAdmin tr').length)) === 2);
     await capturar(pg, 'panel_solicitud', true);
     await pg.context().close();

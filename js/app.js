@@ -1855,14 +1855,17 @@ async function reenviarCorreo(solicitudId){
 function confirmarEliminar(key, nombre){
   claveEliminarPendiente = key;
   document.getElementById("nombreEliminar").textContent = nombre;
+  document.getElementById("inEliminador").value = ""; document.getElementById("errEliminador").textContent = "";
   abrir("ovEliminar");
 }
 async function eliminarMatricula(){
   if (!claveEliminarPendiente) return;
+  const responsable = document.getElementById("inEliminador").value.trim();
+  if (responsable.length < 3){ document.getElementById("errEliminador").textContent = "Escribe tu nombre para registrar quién elimina."; return; }
   const btn = document.getElementById("btnConfirmarEliminar");
   btn.disabled = true; btn.textContent = "Eliminando…";
   try{
-    await rpc("eliminar_matricula", { p_clave: tokenAdmin, p_id: claveEliminarPendiente });
+    await rpc("eliminar_matricula", { p_clave: tokenAdmin, p_id: claveEliminarPendiente, p_responsable: responsable });
     cerrar("ovEliminar");
     cargarAdmin();
   }catch(err){
@@ -1953,7 +1956,7 @@ async function confirmarVaciar(){
   const { claves, cantidad } = vaciarPendiente;
   let hechas = 0, fallidas = 0;
   for (const k of claves){
-    try{ await rpc("eliminar_matricula", { p_clave: tokenAdmin, p_id: k }); hechas++; }catch(e){ console.error(e); fallidas++; }
+    try{ await rpc("eliminar_matricula", { p_clave: tokenAdmin, p_id: k, p_responsable: "VACIAR BASE (descarga de Excel)" }); hechas++; }catch(e){ console.error(e); fallidas++; }
     est.textContent = `Borrando… ${hechas + fallidas} de ${cantidad}`;
   }
   vaciarPendiente = null;

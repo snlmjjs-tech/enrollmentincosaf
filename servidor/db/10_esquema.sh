@@ -1,7 +1,7 @@
 #!/bin/sh
 # Instala el esquema y las migraciones, en orden, desde la carpeta supabase/ del proyecto (montada en /supabase).
 set -e
-for f in schema.sql migraciones/002_matricula_multiple.sql migraciones/003_cifrado.sql migraciones/004_promedio_egreso_8vo.sql migraciones/005_sin_detalle_sensible.sql migraciones/006_especialidad.sql migraciones/007_nombre_social.sql migraciones/008_nombres_separados.sql migraciones/009_religion.sql migraciones/010_interruptor_bloqueo_login.sql migraciones/011_bloqueo_5_minutos.sql migraciones/012_nomina_estudiantes.sql; do
+for f in schema.sql migraciones/002_matricula_multiple.sql migraciones/003_cifrado.sql migraciones/004_promedio_egreso_8vo.sql migraciones/005_sin_detalle_sensible.sql migraciones/006_especialidad.sql migraciones/007_nombre_social.sql migraciones/008_nombres_separados.sql migraciones/009_religion.sql migraciones/010_interruptor_bloqueo_login.sql migraciones/011_bloqueo_5_minutos.sql migraciones/012_nomina_estudiantes.sql migraciones/013_responsable_al_eliminar.sql; do
   echo "Aplicando $f"
   psql -v ON_ERROR_STOP=1 -q --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -f "/supabase/$f"
 done
