@@ -95,7 +95,7 @@ async function llenarApoderado(pg, correo = DEST) {
 }
 const enviar = async pg => { await pg.click('#ficha button[type=submit]'); await pg.waitForTimeout(900); };
 const hojas = pg => pg.evaluate(() => document.querySelectorAll('#printArea .print-memo').length);
-async function finalizar(pg, esperaMs = 2500) { await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); document.getElementById('inMatriculador').value='Ana Prueba'; confirmarMatriculador(); }); await pg.waitForTimeout(500); await pg.click('#btnFinalizar'); await pg.waitForTimeout(esperaMs); }
+async function finalizar(pg, esperaMs = 2500) { await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); document.getElementById('inMatriculador').value='Ana Prueba'; confirmarMatriculador(); }); await pg.waitForSelector('#ovFirma.show', { timeout: 15000 }); await pg.click('#btnFinalizar'); await pg.waitForTimeout(esperaMs); }
 const filasDe = async sid => (await db.admin('select folio, tipo, orden, datos from public.matriculas where solicitud_id=$1 order by orden', [sid])).rows;
 const ultimaSolicitud = async () => (await db.admin(`select id, correo_estado, correo_intentos from public.solicitudes where estado='guardada' order by creada desc limit 1`)).rows[0];
 const capturar = async (pg, nombre, completa = false) => { if (CAPTURAS) { fs.mkdirSync(CAPTURAS, { recursive: true }); await pg.screenshot({ path: path.join(CAPTURAS, nombre + '.png'), fullPage: completa }); } };
@@ -253,7 +253,9 @@ const nFilas = pg => pg.evaluate(() => document.querySelectorAll('#tbodyAdmin tr
     conLlave = false;
     const po = await abrir('/index.html', { dl: true }); await entrar(po); await po.click('.card-btn:nth-child(1)');
     ok('con la llave sin configurar, el aviso de privacidad NO dice «cifrados» (no promete algo que no está activo)', await po.evaluate(() => document.getElementById('privCifrado').hidden));
-    await llenarEst(po, 1, { nombre: 'Fer TEST Seis', rut: rut(41000006), tipo: 'nuevo', curso: '2° Medio' }); await llenarApoderado(po); await enviar(po); await finalizar(po, 2500);
+    await llenarEst(po, 1, { nombre: 'Fer TEST Seis', rut: rut(41000006), tipo: 'nuevo', curso: '2° Medio' }); await llenarApoderado(po); await enviar(po);
+    await po.evaluate(() => { window.__imp = 0; window.print = () => { window.__imp++; }; imprimirMemos(); document.getElementById('inMatriculador').value = 'Ana Prueba'; confirmarMatriculador(); }); await po.waitForTimeout(2500);
+    ok('la base rechaza guardar sin cifrar, la página lo explica, no queda nada guardado y NO se imprime', (await po.evaluate(() => window.__imp)) === 0 && /NO se imprimió/i.test(await po.textContent('#avisoTitulo')) && true);
     ok('la base rechaza guardar sin cifrar y la página lo explica (no queda nada guardado)', /cifrad/i.test(await po.textContent('#avisoTexto')) && (await db.admin(`select count(*)::int n from public.matriculas where datos::text like '%Fer TEST%'`)).rows[0].n === 0, await po.textContent('#avisoTexto'));
     await po.context().close(); conLlave = true; await db.admin('update public.config set exigir_cifrado = false');
     ok('nunca hubo violaciones de la política de seguridad (CSP)', cspMalas.length === 0, cspMalas.join(','));

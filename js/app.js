@@ -307,6 +307,14 @@ function iniciarFicha(tipo){
   boxEmpezarMatricula();            // el box pasa a MATRICULANDO (turnos)
 }
 function volverInicio(){ mostrar("scr-home"); }
+// «← Volver a la ficha»: si la matrícula ya se guardó al imprimir, ya no se edita aquí (se corrige desde el panel de encargados)
+function volverALaFicha(){
+  if (solicitudActual && solicitudActual.guardada){
+    aviso("La matrícula ya está guardada", "Ya se guardó al imprimir. Para corregir un dato, termina esta matrícula con «Finalizar» y edítala después desde el panel de encargados (✏️).");
+    return;
+  }
+  mostrar("scr-form");
+}
 function nuevaMatricula(){ mostrar("scr-home"); }
 
 // «¿Dónde trabaja principalmente?» solo aparece si la persona trabaja
@@ -1239,7 +1247,7 @@ function htmlFichaImpresa(f){
         <img src="${LOGO_SRC}" alt="Logo">
         <div>
           <div class="colegio">${NOMBRE_COLEGIO}</div>
-          <div class="sub">Proceso de Matrícula 2027 — Ficha ${f.folio}</div>
+          <div class="sub">Proceso de Matrícula 2027 — Ficha ${f.folio}${f.registradaEn ? h` · Registrada en el sistema el ${f.registradaEn}` : ""}</div>
         </div>
       </div>
       ${fichaAntecedentesInterior(f)}
@@ -1252,7 +1260,8 @@ function htmlFichaImpresa(f){
 
 // Nombre de la persona que realizó la matrícula: se pide antes de imprimir y sale en la ficha (no se guarda en la base)
 let matriculadoPor = "";
-function imprimirMemos(){
+let imprimiendo = false;
+async function imprimirMemos(){
   if (!matriculadoPor){
     document.getElementById("inMatriculador").value = "";
     document.getElementById("errMatriculador").textContent = "";
@@ -1260,10 +1269,25 @@ function imprimirMemos(){
     setTimeout(()=>document.getElementById("inMatriculador").focus(), 100);
     return;
   }
-  renderMemos();
-  window.print();
-  yaImprimio = true;
-  setTimeout(()=>abrir("ovFirma"), 400);
+  if (imprimiendo) return;                                   // doble clic
+  imprimiendo = true;
+  const botones = document.querySelectorAll('[data-click="imprimirMemos"]');
+  botones.forEach(b => { b.disabled = true; });
+  try{
+    // Primero se GUARDA la matrícula; solo si el guardado resulta bien se imprime. Así no puede haber papel sin registro.
+    try{ await guardarSolicitudActual(); }
+    catch(err){
+      console.error("Guardar antes de imprimir:", err);
+      aviso("NO se imprimió: la matrícula no se pudo guardar", (err && err.message ? err.message + " " : "") + "No se entregó ningún papel. Revisa la conexión e inténtalo de nuevo con «Imprimir documentos».");
+      return;
+    }
+    renderMemos();                                            // vuelve a armar las hojas: la ficha ahora dice «Registrada en el sistema»
+    window.print();
+    yaImprimio = true;
+    setTimeout(()=>abrir("ovFirma"), 400);
+  } finally {
+    imprimiendo = false; botones.forEach(b => { b.disabled = false; });
+  }
 }
 
 // Una página de documento con logo, título, texto numerado, firma y pie (la usan el compromiso y el consentimiento)
@@ -1426,19 +1450,28 @@ function confirmarMatriculador(){
   imprimirMemos();
 }
 
+// Guarda la solicitud (todas las matrículas o ninguna). Con el mismo id de solicitud un reintento devuelve lo ya guardado.
+// Se llama al IMPRIMIR: si no se puede guardar, no se imprime nada. Es seguro llamarla más de una vez.
+async function guardarSolicitudActual(){
+  if (solicitudActual.guardada && solicitudActual.resultadoGuardado) return solicitudActual.resultadoGuardado;
+  const cifrar = cifradoActivo();
+  const aGuardar = fichasActuales.map(sinDetalleSensible);          // el diagnóstico/detalle de salud ya salió impreso; no se guarda
+  const guardado = cifrar
+    ? await rpc("guardar_solicitud_cifrada", { p_clave: tokenInterno, p_solicitud: solicitudActual.id, p_matriculas: await matriculasCifradas(solicitudActual, aGuardar), p_paquete: paqueteCorreo(fichasActuales) })
+    : await rpc("guardar_solicitud", { p_clave: tokenInterno, p_solicitud: solicitudActual.id, p_fichas: aGuardar });
+  solicitudActual.guardada = true; solicitudActual.resultadoGuardado = guardado;
+  const cuando = new Date().toLocaleString("es-CL");
+  fichasActuales.forEach(f => { f.registradaEn = cuando; });          // la ficha impresa dice «Registrada en el sistema el…»
+  solicitudGuardada = { id: solicitudActual.id, fichas: fichasActuales.slice(), cifrada: cifrar };
+  return guardado;
+}
+
 async function finalizarMatricula(){
   if (finalizando) return;                                   // doble clic
   const btn = document.getElementById("btnFinalizar");
   finalizando = true; btn.disabled = true; btn.textContent = "Guardando…";
   try{
-    // Todas las matrículas o ninguna; con el mismo id de solicitud un reintento devuelve lo ya guardado
-    const cifrar = cifradoActivo();
-    const aGuardar = fichasActuales.map(sinDetalleSensible);          // el diagnóstico/detalle de salud ya salió impreso; no se guarda
-    const guardado = cifrar
-      ? await rpc("guardar_solicitud_cifrada", { p_clave: tokenInterno, p_solicitud: solicitudActual.id, p_matriculas: await matriculasCifradas(solicitudActual, aGuardar), p_paquete: paqueteCorreo(fichasActuales) })
-      : await rpc("guardar_solicitud", { p_clave: tokenInterno, p_solicitud: solicitudActual.id, p_fichas: aGuardar });
-    solicitudActual.guardada = true;
-    solicitudGuardada = { id: solicitudActual.id, fichas: fichasActuales.slice(), cifrada: cifrar };
+    const guardado = await guardarSolicitudActual();          // normalmente ya se guardó al imprimir
     if (!solicitudActual.boxAvisado){ solicitudActual.boxAvisado = true; boxTerminarMatricula(); }   // una sola vez: turno atendido, box DISPONIBLE y siguiente número
 
     // Si venía de una pre-matrícula, eliminarla (el código ya se usó)
@@ -1855,21 +1888,26 @@ async function reenviarCorreo(solicitudId){
 function confirmarEliminar(key, nombre){
   claveEliminarPendiente = key;
   document.getElementById("nombreEliminar").textContent = nombre;
+  document.getElementById("inClaveBorrar").value = ""; document.getElementById("errClaveBorrar").textContent = "";
   abrir("ovEliminar");
 }
 async function eliminarMatricula(){
   if (!claveEliminarPendiente) return;
+  const claveBorrar = document.getElementById("inClaveBorrar").value;
+  if (!claveBorrar){ document.getElementById("errClaveBorrar").textContent = "Escribe la clave de borrado."; return; }
   const btn = document.getElementById("btnConfirmarEliminar");
   btn.disabled = true; btn.textContent = "Eliminando…";
   try{
-    await rpc("eliminar_matricula", { p_clave: tokenAdmin, p_id: claveEliminarPendiente });
+    const ok = await rpc("eliminar_matricula", { p_clave: tokenAdmin, p_id: claveEliminarPendiente, p_clave_borrar: claveBorrar });
+    if (!ok){ document.getElementById("errClaveBorrar").textContent = "Clave de borrado incorrecta. No se eliminó nada."; return; }   // el cuadro sigue abierto para reintentar
+    claveEliminarPendiente = null;
     cerrar("ovEliminar");
     cargarAdmin();
   }catch(err){
+    claveEliminarPendiente = null;
     aviso("No se pudo eliminar", err.message);
   }finally{
     btn.disabled = false; btn.textContent = "Eliminar definitivamente";
-    claveEliminarPendiente = null;
   }
 }
 // Filas del Excel principal (también las usa «Copiar tabla»)
@@ -1940,7 +1978,7 @@ async function descargarYVaciar(){
   document.getElementById("vaciarArchivo").textContent = archivo;
   document.getElementById("vaciarCantidad").textContent = String(lista.length);
   document.getElementById("vaciarSiguiente").textContent = sig ? `La próxima matrícula tendrá el folio N° ${sig}.` : "";
-  document.getElementById("vaciarConfirmar").value = "";
+  document.getElementById("vaciarConfirmar").value = ""; document.getElementById("vaciarClaveBorrar").value = "";
   document.getElementById("vaciarEstado").textContent = "";
   document.getElementById("btnVaciarOk").disabled = false;
   abrir("ovVaciar");
@@ -1949,11 +1987,17 @@ async function confirmarVaciar(){
   if (!vaciarPendiente) return;
   const est = document.getElementById("vaciarEstado");
   if (document.getElementById("vaciarConfirmar").value.trim().toUpperCase() !== "VACIAR"){ est.textContent = "Escribe la palabra VACIAR para confirmar."; return; }
+  const claveBorrar = document.getElementById("vaciarClaveBorrar").value;
+  if (!claveBorrar){ est.textContent = "Escribe la clave de borrado."; return; }
   const btn = document.getElementById("btnVaciarOk"); btn.disabled = true;
   const { claves, cantidad } = vaciarPendiente;
   let hechas = 0, fallidas = 0;
   for (const k of claves){
-    try{ await rpc("eliminar_matricula", { p_clave: tokenAdmin, p_id: k }); hechas++; }catch(e){ console.error(e); fallidas++; }
+    try{
+      const ok = await rpc("eliminar_matricula", { p_clave: tokenAdmin, p_id: k, p_clave_borrar: claveBorrar });
+      if (!ok){ est.textContent = "Clave de borrado incorrecta. No se borró nada."; btn.disabled = false; return; }
+      hechas++;
+    }catch(e){ console.error(e); fallidas++; }
     est.textContent = `Borrando… ${hechas + fallidas} de ${cantidad}`;
   }
   vaciarPendiente = null;
@@ -2074,7 +2118,7 @@ function certificadoPdfFicha(key){
 function imprimirFichaMatricula(key){
   const r = registros.find(x => x._key === key);
   if (!r) return;
-  const f = { folio: r.folio, fechaRegistro: r.fechaRegistro, tipo: r.tipo,
+  const f = { folio: r.folio, fechaRegistro: r.fechaRegistro, registradaEn: r.fechaRegistro, tipo: r.tipo,
               estudiante: r.estudiante || {}, apoderado: r.apoderado || {}, suplente: r.suplente || null };
   // Los mismos 6 documentos que se imprimen al matricular: 3 autorizaciones, normas de convivencia, consentimiento de datos y ficha
   document.getElementById("printArea").innerHTML = String(htmlMemosImpresion(f));
@@ -2083,6 +2127,35 @@ function imprimirFichaMatricula(key){
   document.title = ("Documentos matrícula " + f.folio + " - " + (f.estudiante.nombre || "")).trim();
   window.addEventListener("afterprint", () => { document.title = tituloOriginal; }, { once: true });
   window.print();
+}
+
+// Aviso al cerrar o recargar con documentos generados y la matrícula sin terminar
+window.addEventListener("beforeunload", e => {
+  const pantalla = document.getElementById("scr-memos");
+  if (pantalla && pantalla.classList.contains("active")){ e.preventDefault(); e.returnValue = ""; }
+});
+
+/* ---------- Control de folios (panel de encargados) ---------- */
+async function abrirControlFolios(){
+  const cuerpo = document.getElementById("controlFoliosCuerpo");
+  cuerpo.replaceChildren(el("p", { class: "hint", texto: "Cargando…" }));
+  abrir("ovControlFolios");
+  try{
+    const nums = filasCrudas.map(v => Number(v.folio)).filter(n => Number.isFinite(n) && n > 0);
+    const desde = nums.length ? Math.min(...nums) : 1;
+    const r = await rpc("control_folios", { p_clave: tokenAdmin, p_desde: desde });
+    const ROT = { reservado: "Se entregó el número pero NUNCA se guardó la matrícula", eliminado: "Se guardó y luego se eliminó", sin_registro: "Sin registro (pudo cambiarse de número)" };
+    const hora = m => { try{ return m ? new Date(m).toLocaleString("es-CL") : "—"; }catch(e){ return "—"; } };
+    const huecos = r.huecos || [];
+    cuerpo.replaceChildren(
+      el("p", { texto: `Folios revisados: del ${r.desde} al ${r.ultimo} (último número entregado). ` + (huecos.length ? `Faltan ${huecos.length} en el sistema:` : "No falta ninguno: todos tienen su matrícula guardada ✓") }),
+      ...(huecos.length ? [el("table", { class: "tabla-control" },
+        el("thead", {}, el("tr", {}, el("th", { texto: "Folio" }), el("th", { texto: "Qué pasó" }), el("th", { texto: "Cuándo" }))),
+        el("tbody", {}, ...huecos.map(x => el("tr", {}, el("td", { texto: String(x.folio) }), el("td", { texto: ROT[x.estado] || x.estado }), el("td", { texto: x.estado === "sin_registro" ? "—" : hora(x.momento) })))))] : []),
+      el("p", { class: "hint", texto: "Compara esta lista con los papeles del día: si hay papel con uno de estos folios, esa matrícula debe ingresarse en el sistema." }));
+  }catch(e){
+    cuerpo.replaceChildren(el("p", { texto: "No se pudo cargar el control de folios. " + (e.message || "") }));
+  }
 }
 
 /* ---------- Mi módulo (sistema de turnos) ----------
@@ -2205,7 +2278,7 @@ if (MODO_APODERADO){
    Los elementos declaran su acción con data-click / data-change / data-input (+ data-args en JSON).
    Solo se pueden invocar las funciones de esta lista. */
 const ACCIONES = {
-  abrirCargarCodigo, abrirContadorFolio, actualizarLugarTrabajo, aplicarFiltrosAdmin, cargarPrematricula, cerrar, cerrarAcceso,
+  abrirCargarCodigo, abrirContadorFolio, volverALaFicha, abrirControlFolios, actualizarLugarTrabajo, aplicarFiltrosAdmin, cargarPrematricula, cerrar, cerrarAcceso,
   copiarLinkApoderado, descargarYVaciar, confirmarVaciar, descargarExcel, descargarExcelLibro, eliminarMatricula, finalizarMatricula, guardarContadorFolio,
   guardarFolioFicha, certificadoPdfFinal, certificadoPdfFicha, imprimirMemos, confirmarMatriculador, iniciarFicha, limpiarFiltrosAdmin, mostrar, mostrarQR, nuevaMatricula, pedirClaveAdmin,
   toggleSub, validarClave, volverInicio, alternarClave, verPrivacidad,

@@ -63,15 +63,15 @@ async function llenar(pg, o) {
   if (o.sup) { await radio(pg, 'sup', 'si'); await set('s_nombre', 'Suplente TEST'); await set('s_rut', o.rutS); await pg.press('#s_rut', 'Tab'); await set('s_edad', '35'); await set('s_dir', 'Calle Ficticia 9 TEST'); await set('s_comuna', 'Comuna TEST'); await set('s_nacionalidad', 'Chilena'); await set('s_cel', '+56 9 0000 0002'); await pg.selectOption('#s_parentesco', { index: 1 }); }
 }
 const enviar = async pg => { await pg.click('#ficha button[type=submit]'); await pg.waitForTimeout(1000); };
-async function finalizar(pg) { await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); document.getElementById('inMatriculador').value='Ana Prueba'; confirmarMatriculador(); }); await pg.waitForTimeout(700); await pg.click('#btnFinalizar'); await pg.waitForTimeout(2500); }
+async function finalizar(pg) { await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); document.getElementById('inMatriculador').value='Ana Prueba'; confirmarMatriculador(); }); await pg.waitForSelector('#ovFirma.show', { timeout: 15000 }); await pg.click('#btnFinalizar'); await pg.waitForTimeout(2500); }
 const cerrarAviso = pg => pg.evaluate(() => cerrar('ovAviso'));
 const desborde = pg => pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const hayPdftotext = (() => { try { execFileSync('pdftotext', ['-v'], { stdio: 'ignore' }); return true; } catch (e) { return false; } })();
 const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incosaf-pdf-')); const f = path.join(d, 'c.pdf'); fs.writeFileSync(f, buf); try { return execFileSync('pdftotext', ['-layout', f, '-']).toString(); } finally { fs.rmSync(d, { recursive: true, force: true }); } };
 
 (async () => {
-  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql']) execFileSync('psql', ['-h', '127.0.0.1', '-p', PUERTO, '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
-  await db.admin(`update public.config set modo_transicion=false; update public.config set clave_script_hash = extensions.crypt('${SECRETO}', extensions.gen_salt('bf')) where id; delete from public.intentos; delete from public.sesiones; delete from public.matriculas; delete from public.solicitudes; delete from public.prematriculas`);
+  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql', 'supabase/migraciones/013_clave_para_eliminar.sql', 'supabase/migraciones/014_control_folios.sql']) execFileSync('psql', ['-h', '127.0.0.1', '-p', PUERTO, '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
+  await db.admin(`update public.config set clave_borrar_hash = extensions.crypt('clave-borrar-ficticia', extensions.gen_salt('bf')); update public.config set modo_transicion=false; update public.config set clave_script_hash = extensions.crypt('${SECRETO}', extensions.gen_salt('bf')) where id; delete from public.intentos; delete from public.sesiones; delete from public.matriculas; delete from public.solicitudes; delete from public.prematriculas`);
   navegador = await ayuda.sinMayusculas(await chromium.launch()); const sRama = await servir(RAIZ), base = `http://127.0.0.1:${sRama.address().port}`;
   gs = crearEntorno({ codigo: CODIGO, props: PROPS, sync });
   try {
@@ -166,8 +166,14 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     await pg.evaluate(() => { document.getElementById('inMatriculador').value = ' '; confirmarMatriculador(); });
     ok('un nombre vacío no se acepta', /Escribe el nombre/.test(await pg.evaluate(() => document.getElementById('errMatriculador').textContent)));
     await pg.evaluate(() => { document.getElementById('inMatriculador').value = 'María Funcionaria'; confirmarMatriculador(); });
+    await pg.waitForSelector('#ovFirma.show', { timeout: 15000 });
+    ok('al imprimir, la matrícula ya está GUARDADA en la base (antes de Finalizar)', (await db.admin('select count(*)::int c from public.matriculas')).rows[0].c >= 1);
     await pg.evaluate(() => { cerrar('ovFirma'); });
     const txtFirma = await pg.evaluate(() => document.getElementById('printArea').innerText);
+    ok('la ficha impresa dice «Registrada en el sistema el…» (solo sale tras guardar)', /Registrada en el sistema el/.test(txtFirma));
+    await pg.evaluate(() => volverALaFicha());
+    ok('ya guardada, «Volver a la ficha» no deja editar aquí y avisa', (await pant(pg)) === 'scr-memos' && /ya está guardada/i.test(await pg.textContent('#avisoTitulo')));
+    await pg.evaluate(() => cerrar('ovAviso'));
     ok('la ficha impresa lleva el nombre de quien realizó la matrícula con su línea de firma', /María Funcionaria/.test(txtFirma) && /Firma de quien realizó la matrícula/.test(txtFirma));
     ok('la ficha impresa muestra el nombre social', /Nombre social/.test(txtPrint) && /Alex Social/.test(txtPrint));
     ok('la ficha impresa muestra la especialidad y la mención', /Especialidad/.test(txtPrint) && /Administración/.test(txtPrint) && /Logística/.test(txtPrint));
@@ -242,9 +248,17 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     await pg.click('#tbodyAdmin tr:nth-child(1) .btn-del[title^="Cambiar"]'); await pg.fill('#inputFolioFicha', '0'); await pg.click('#btnGuardarFolioFicha'); await pg.waitForTimeout(500);
     ok('un N° de ficha inválido (0) se rechaza con un mensaje', /Número inválido/.test(await pg.textContent('#avisoTitulo'))); await cerrarAviso(pg); await pg.evaluate(() => cerrar('ovFolioFicha'));
     const fDos = await pg.evaluate(() => [...document.querySelectorAll('#tbodyAdmin tr')].findIndex(t => t.innerText.includes('TEST Dos')) + 1);
+    await pg.click('button[data-click="abrirControlFolios"]'); await pg.waitForTimeout(900);
+    ok('«Control de folios» muestra el rango revisado y cierra', /Folios revisados: del \d+ al \d+/.test(await pg.textContent('#controlFoliosCuerpo')));
+    await pg.evaluate(() => cerrar('ovControlFolios'));
     await pg.click(`#tbodyAdmin tr:nth-child(${fDos}) .btn-del[title^="Eliminar"]`); await pg.waitForTimeout(400);
     ok('el cuadro de confirmación nombra al estudiante TEST', /TEST Dos/.test(await pg.textContent('#nombreEliminar')));
-    await pg.click('#btnConfirmarEliminar'); await pg.waitForTimeout(900);
+    await pg.click('#btnConfirmarEliminar'); await pg.waitForTimeout(300);
+    ok('sin escribir la clave de borrado, NO se elimina y la pide', (await db.admin(`select count(*)::int c from public.matriculas`)).rows[0].c === 2 && /clave/i.test(await pg.textContent('#errClaveBorrar')));
+    await pg.fill('#inClaveBorrar', 'clave-equivocada'); await pg.click('#btnConfirmarEliminar'); await pg.waitForTimeout(600);
+    ok('con una clave de borrado incorrecta NO se elimina y lo avisa', (await db.admin(`select count(*)::int c from public.matriculas`)).rows[0].c === 2 && /incorrecta/i.test(await pg.textContent('#errClaveBorrar')));
+    await pg.fill('#inClaveBorrar', 'clave-borrar-ficticia'); await pg.click('#btnConfirmarEliminar'); await pg.waitForTimeout(900);
+    ok('con la clave correcta se elimina y queda en la auditoría', (await db.admin(`select count(*)::int c from public.auditoria where accion = 'eliminar_matricula'`)).rows[0].c >= 1);
     const quedan = (await db.admin(`select datos->'estudiante'->>'nombre' n from public.matriculas order by 1`)).rows.map(r => r.n);
     ok('se eliminó SOLO «TEST Dos»; «TEST Uno» sigue', quedan.length === 1 && quedan[0] === 'Estudiante TEST Uno', JSON.stringify(quedan));
     ok('el panel no produjo errores', pg.errores.length === 0, pg.errores.join('|'));

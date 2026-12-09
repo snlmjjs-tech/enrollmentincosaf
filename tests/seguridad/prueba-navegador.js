@@ -43,10 +43,10 @@ function servidorEstatico() {
 
 (async () => {
   // Base limpia con el esquema nuevo y claves ficticias
-  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql']) {   // la página nueva necesita las dos
+  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql', 'supabase/migraciones/013_clave_para_eliminar.sql', 'supabase/migraciones/014_control_folios.sql']) {   // la página nueva necesita las dos
     execFileSync('psql', ['-h', '127.0.0.1', '-p', String(PUERTO_PG), '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
   }
-  await db.admin(`update public.config set modo_transicion = false`);
+  await db.admin(`update public.config set modo_transicion = false, clave_borrar_hash = extensions.crypt('clave-borrar-ficticia', extensions.gen_salt('bf'))`);
   await db.admin(`delete from public.intentos; delete from public.sesiones; delete from public.auditoria`);
   const antes = (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n;
 
@@ -367,7 +367,9 @@ function servidorEstatico() {
     ok('aparece la confirmación con la cantidad', (await pg.textContent('#vaciarCantidad')) === String(nAntes) && await pg.isVisible('#ovVaciar'));
     await pg.fill('#vaciarConfirmar', 'borrar'); await pg.click('#btnVaciarOk'); await pg.waitForTimeout(500);
     ok('sin escribir VACIAR no se borra nada', (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n === nAntes);
-    await pg.fill('#vaciarConfirmar', 'VACIAR'); await pg.click('#btnVaciarOk'); await pg.waitForTimeout(2500);
+    await pg.fill('#vaciarConfirmar', 'VACIAR'); await pg.fill('#vaciarClaveBorrar', 'mala'); await pg.click('#btnVaciarOk'); await pg.waitForTimeout(800);
+    ok('con VACIAR pero clave de borrado incorrecta no se borra nada', (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n === nAntes);
+    await pg.fill('#vaciarClaveBorrar', 'clave-borrar-ficticia'); await pg.click('#btnVaciarOk'); await pg.waitForTimeout(2500);
     ok('al confirmar, la base queda sin matrículas', (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n === 0);
     const sigDespues = (await db.admin('select last_value::int v, is_called c from public.folio_2027_seq')).rows[0];
     ok('el contador de folio NO se reinicia (las siguientes continúan la numeración)', sigDespues.v === sigAntes.v && sigDespues.c === sigAntes.c, JSON.stringify([sigAntes, sigDespues]));
