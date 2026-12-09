@@ -415,6 +415,24 @@ function servidorEstatico() {
     ok('el curso guardado de 2° Medio no lleva letra y el de 4° Medio sí (4° Medio B)', (c1 === '2° Medio' && c4 === '4° Medio B') || c1 === 'sin-función', `${c1} | ${c4}`);
     await pg.context().close();
 
+    seccion('F) Fecha de nacimiento DÍA-MES-AÑO');
+    pg = await nuevaPagina(base + '/index.html');
+    await entrarPersonal(pg);
+    await pg.click('.card-btn:nth-child(1)'); await pg.waitForTimeout(400);
+    ok('el campo muestra el formato DD-MM-AAAA', (await pg.getAttribute('#e_fnac', 'placeholder')) === 'DD-MM-AAAA');
+    await pg.click('#e_fnac'); await pg.keyboard.type('15032012');
+    ok('al escribir solo números aparecen los guiones (15-03-2012)', (await pg.inputValue('#e_fnac')) === '15-03-2012', await pg.inputValue('#e_fnac'));
+    await pg.fill('#e_fnac', '1503'); ok('mientras se escribe: 15-03', (await pg.inputValue('#e_fnac')) === '15-03');
+    const leer = async txt => pg.evaluate(t => { const i = document.getElementById('e_fnac'); i.value = t; i.dispatchEvent(new Event('input', { bubbles: true })); return leerEstudiante(1).estudiante.fnac; }, txt);
+    ok('15-03-2012 se guarda internamente como 2012-03-15', (await leer('15-03-2012')) === '2012-03-15');
+    ok('31-02-2012 (fecha que no existe) no se acepta', (await leer('31-02-2012')) === '');
+    ok('una fecha futura no se acepta', (await leer('01-01-2099')) === '');
+    ok('12-13-2012 (mes 13) no se acepta', (await leer('12-13-2012')) === '');
+    await pg.fill('#e_fnac', '31-02-2012'); const vs = await pg.evaluate(() => { document.querySelector('#ficha button[type=submit]').click(); return document.body.innerText; });
+    await pg.waitForTimeout(400);
+    ok('al enviar con una fecha inválida se pide corregir la fecha de nacimiento', /Fecha de nacimiento/.test(await pg.evaluate(() => document.body.innerText)));
+    await pg.context().close();
+
     const despues = (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n;
     console.log(`\n(matrículas ficticias: antes ${antes}, después ${despues})`);
   } catch (e) {

@@ -76,7 +76,7 @@ const panel = async pg => { await pg.click('.admin-link'); await pg.fill('#input
 const enviar = async pg => { await pg.click('#ficha button[type=submit]'); await pg.waitForTimeout(1000); };
 async function llenar(pg, o) {
   const set = (id, v) => /_nombre$/.test(id) ? ayuda.llenaNombre(pg, '#' + id.replace(/_nombre$/, ''), v) : /_comuna$/.test(id) ? ayuda.llenaComuna(pg, '#' + id, v) : pg.fill('#' + id, v);
-  await set('e_nombre', o.nombre); await set('e_rut', o.rut); await pg.press('#e_rut', 'Tab'); await set('e_fnac', '2010-05-10'); await set('e_dir', 'Calle Ficticia 123 TEST'); await set('e_comuna', 'Comuna TEST'); await set('e_nacionalidad', 'Chilena'); await set('e_cel', '+56 9 0000 0000');
+  await set('e_nombre', o.nombre); await set('e_rut', o.rut); await pg.press('#e_rut', 'Tab'); await set('e_fnac', '10-05-2010'); await set('e_dir', 'Calle Ficticia 123 TEST'); await set('e_comuna', 'Comuna TEST'); await set('e_nacionalidad', 'Chilena'); await set('e_cel', '+56 9 0000 0000');
   await set('e_procedencia', 'Colegio TEST'); await pg.selectOption('#e_cursoNuevo', o.curso);
   if (o.esp) await pg.selectOption('#e_especialidad', o.esp); if (o.mencion) await pg.selectOption('#e_mencion', o.mencion);
   await radio(pg, 'rep', 'no'); await radio(pg, 'pie', o.pie || 'no'); if (o.pie === 'si') { await set('e_pieDiag', 'DIAGNOSTICO-SECRETO'); await radio(pg, 'pieDoc', 'si'); }
