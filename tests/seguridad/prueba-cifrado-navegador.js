@@ -200,7 +200,7 @@ const nFilas = pg => pg.evaluate(() => document.querySelectorAll('#tbodyAdmin tr
     ok('«Reenviar» deja el paquete temporal, envía el correo y lo borra otra vez', gs.enviados.length === antesEnv + 1 && gs.enviados[gs.enviados.length - 1].attachments.length === 1 && /Carla TEST Tres/.test(gs.enviados[gs.enviados.length - 1].body)
       && (await db.admin('select correo_estado, correo_paquete from public.solicitudes where id = $1', [sid])).rows.every(r => r.correo_estado === 'enviado' && r.correo_paquete === null));
     await pp.evaluate(() => cerrar('ovAviso')); await pp.waitForTimeout(300);
-    await pp.evaluate(() => { window.print = () => { window.__impreso = (window.__impreso || 0) + 1; }; }); await pp.click('#tbodyAdmin tr:has-text("Ana TEST EDITADA") button[title="Imprimir ficha de matrícula"]'); await pp.waitForTimeout(400);
+    await pp.evaluate(() => { window.print = () => { window.__impreso = (window.__impreso || 0) + 1; }; }); await pp.click('#tbodyAdmin tr:has-text("Ana TEST EDITADA") button[title^="Imprimir"]'); await pp.waitForTimeout(400);
     ok('reimprimir una ficha cifrada arma la hoja con los datos descifrados', (await pp.evaluate(() => window.__impreso)) === 1 && (await pp.evaluate(() => document.getElementById('printArea').innerText)).includes('Ana TEST EDITADA'));
 
     sec('4) El panel se bloquea al salir y por inactividad');

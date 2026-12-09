@@ -1802,7 +1802,7 @@ function filaMatricula(r){
   const boton = (titulo, icono, accion, args) =>
     el("button", { class: "btn-del", type: "button", title: titulo, texto: icono, datos: { click: accion, args: JSON.stringify(args) } });
   const acciones = el("div", { class: "acciones" },
-    boton("Imprimir ficha de matrícula", "🖨️", "imprimirFichaMatricula", [r._key]),
+    boton("Imprimir / descargar los documentos de matrícula (3 autorizaciones, normas, consentimiento y ficha)", "🖨️", "imprimirFichaMatricula", [r._key]),
     boton("Certificado de matrícula (PDF)", "📄", "certificadoPdfFicha", [r._key]),
     boton("Cambiar N° de ficha", "#", "abrirFolioFicha", [r._key]),
     boton("Editar matrícula", "✏️", "editarMatricula", [r._key]),
@@ -2073,10 +2073,11 @@ function imprimirFichaMatricula(key){
   if (!r) return;
   const f = { folio: r.folio, fechaRegistro: r.fechaRegistro, tipo: r.tipo,
               estudiante: r.estudiante || {}, apoderado: r.apoderado || {}, suplente: r.suplente || null };
-  document.getElementById("printArea").innerHTML = String(htmlFichaImpresa(f));
+  // Los mismos 6 documentos que se imprimen al matricular: 3 autorizaciones, normas de convivencia, consentimiento de datos y ficha
+  document.getElementById("printArea").innerHTML = String(htmlMemosImpresion(f));
   // el nombre del archivo PDF sale del título de la página
   const tituloOriginal = document.title;
-  document.title = ("Ficha " + f.folio + " - " + (f.estudiante.nombre || "")).trim();
+  document.title = ("Documentos matrícula " + f.folio + " - " + (f.estudiante.nombre || "")).trim();
   window.addEventListener("afterprint", () => { document.title = tituloOriginal; }, { once: true });
   window.print();
 }

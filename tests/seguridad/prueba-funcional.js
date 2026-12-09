@@ -232,6 +232,7 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
       ok('el Excel «libro digital» conserva las columnas de la plantilla del colegio', ['N° Matrícula', 'Curso', 'Nombre', 'RUN', 'Estado'].every(c => enc2.includes(c)), enc2.slice(0, 6).join()); }
     await pg.evaluate(() => { window.__imp = 0; window.print = () => { window.__imp++; }; });
     await pg.click('#tbodyAdmin tr:nth-child(1) .btn-del[title^="Imprimir"]'); await pg.waitForTimeout(800);
+    ok('desde el panel se imprimen los 6 documentos (3 autorizaciones, normas, consentimiento de datos y ficha), no solo la ficha', (await pg.evaluate(() => document.querySelectorAll('#printArea .print-memo').length)) === 6);
     ok('«Imprimir ficha» arma la hoja y llama a imprimir', (await pg.evaluate(() => window.__imp)) >= 1 && /TEST/.test(await pg.evaluate(() => document.getElementById('printArea').innerText)));
     await pg.click('#tbodyAdmin tr:nth-child(1) .btn-del[title^="Cambiar"]'); await pg.waitForTimeout(400);
     ok('«Cambiar N° de ficha» abre el cuadro', await pg.evaluate(() => document.getElementById('ovFolioFicha').classList.contains('show')));

@@ -199,7 +199,7 @@ function servidorEstatico() {
     }
     await pg.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
     await pg.click('#tbodyAdmin tr:first-child .btn-del[title^="Imprimir"]'); await pg.waitForTimeout(300);
-    ok('el botón de imprimir arma una hoja y abre la impresión', (await pg.evaluate(() => window.__printed)) === 1 && (await pg.evaluate(() => document.querySelectorAll('#printArea .print-memo').length)) === 1);
+    ok('el botón de imprimir arma los 6 documentos y abre la impresión', (await pg.evaluate(() => window.__printed)) === 1 && (await pg.evaluate(() => document.querySelectorAll('#printArea .print-memo').length)) === 6);
     await pg.click('#tbodyAdmin tr:first-child .btn-del[title^="Editar"]'); await pg.waitForTimeout(500); await pg.evaluate(() => cerrar('ovAviso'));
     ok('el botón de editar carga la ficha en el formulario', (await pantalla(pg)) === 'scr-form' && (await pg.inputValue('#e_nombre')) !== '');
     await pg.evaluate(() => mostrar('scr-admin'));
