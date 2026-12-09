@@ -57,5 +57,19 @@ const BUENA = 'clave-borrar-ficticia';
   msg = ''; try { await db.rpc('eliminar_matricula', { p_clave: adm2, p_id: await id(2), p_clave_borrar: BUENA }, IP2); } catch (e) { msg = e.message; }
   ok('tras 5 claves incorrectas queda bloqueado 5 minutos (aunque la sexta sea correcta)', /demasiados_intentos/.test(msg) && (await cuenta()) === 3, msg);
 
+  console.log('\n5) Control de folios (migración 014)');
+  await db.admin("select setval('public.folio_2027_seq', 6)");
+  await db.admin("insert into public.solicitudes (id, cantidad, folios, estado) values ('11111111-1111-1111-1111-111111111111', 1, array[5], 'reservada')");
+  const cf = await db.rpc('control_folios', { p_clave: admin, p_desde: 1 }, IP);
+  const por = n => (cf.huecos.find(h => h.folio === n) || {}).estado;
+  ok('el último folio entregado es 6', cf.ultimo === 6, JSON.stringify(cf));
+  ok('el folio 1 figura «eliminado» (se guardó y se borró)', por(1) === 'eliminado');
+  ok('el folio 5 figura «reservado» (nunca se guardó)', por(5) === 'reservado');
+  ok('el folio 6 figura «sin_registro»', por(6) === 'sin_registro');
+  ok('los folios con matrícula guardada (2, 3 y 4) no aparecen', ![2, 3, 4].some(n => por(n)));
+  ok('con p_desde = 2 no aparece el folio 1', !(await db.rpc('control_folios', { p_clave: admin, p_desde: 2 }, IP)).huecos.some(h => h.folio === 1));
+  msg = ''; try { await db.rpc('control_folios', { p_clave: interna, p_desde: 1 }, IP); } catch (e) { msg = e.message; }
+  ok('el personal de mesón no puede ver el control de folios', msg !== '', msg);
+
   console.log(`\nResultado: ${pasadas} pruebas correctas, ${falladas} fallidas`); process.exit(falladas ? 1 : 0);
 })().catch(e => { console.error('✘ Error inesperado:', e); process.exit(1); });

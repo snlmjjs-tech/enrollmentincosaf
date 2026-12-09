@@ -28,7 +28,7 @@ const ficha = n => ({ tipo: 'nuevo',
 (async () => {
   seccion('0) Se instala el esquema completo (como en el contenedor de la base de datos)');
   const mig = n => path.join(RAIZ, 'supabase', n);
-  for (const f of ['schema.sql', 'migraciones/002_matricula_multiple.sql', 'migraciones/003_cifrado.sql', 'migraciones/004_promedio_egreso_8vo.sql', 'migraciones/005_sin_detalle_sensible.sql', 'migraciones/006_especialidad.sql', 'migraciones/007_nombre_social.sql', 'migraciones/008_nombres_separados.sql', 'migraciones/009_religion.sql', 'migraciones/010_interruptor_bloqueo_login.sql', 'migraciones/011_bloqueo_5_minutos.sql', 'migraciones/012_nomina_estudiantes.sql', 'migraciones/013_clave_para_eliminar.sql']) psql(mig(f));
+  for (const f of ['schema.sql', 'migraciones/002_matricula_multiple.sql', 'migraciones/003_cifrado.sql', 'migraciones/004_promedio_egreso_8vo.sql', 'migraciones/005_sin_detalle_sensible.sql', 'migraciones/006_especialidad.sql', 'migraciones/007_nombre_social.sql', 'migraciones/008_nombres_separados.sql', 'migraciones/009_religion.sql', 'migraciones/010_interruptor_bloqueo_login.sql', 'migraciones/011_bloqueo_5_minutos.sql', 'migraciones/012_nomina_estudiantes.sql', 'migraciones/013_clave_para_eliminar.sql', 'migraciones/014_control_folios.sql']) psql(mig(f));
   await poolAdmin.query(`update public.config set modo_transicion = false, exigir_cifrado = false`);
   await poolAdmin.query(`update public.config set clave_interna_hash = extensions.crypt('clave-funcionarios-ficticia', extensions.gen_salt('bf')), clave_hash = extensions.crypt('clave-encargados-ficticia', extensions.gen_salt('bf')) where id`);
   await poolAdmin.query('delete from public.intentos; delete from public.sesiones');

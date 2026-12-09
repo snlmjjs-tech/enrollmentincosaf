@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#f5f5f7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wdth,wght@75..125,400..800&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261211">
+<link rel="stylesheet" href="css/styles.css?v=20261226">
 <script src="vendor/supabase-js-2.118.0.min.js"></script>
 <script src="vendor/xlsx-0.18.5.full.min.js"></script>
 <script src="vendor/qrcode-1.0.0.js"></script>
@@ -498,11 +498,11 @@
   <section id="scr-memos" class="screen">
     <div class="banner-verificar">⚠️ Por favor verifica que todos los datos estén correctos antes de imprimir.</div>
     <div class="memo-intro">
-      <b>Documentos generados.</b> Imprime las autorizaciones, el compromiso del apoderado y el consentimiento de datos, y entrégalos al apoderado para su <b>firma manual</b>. Una vez firmadas, presiona «Imprimir documentos» y luego «Finalizar matrícula» para guardar los datos y enviar el comprobante al correo del apoderado.
+      <b>Documentos generados.</b> Imprime las autorizaciones, el compromiso del apoderado y el consentimiento de datos, y entrégalos al apoderado para su <b>firma manual</b>. Al presionar «Imprimir documentos», la matrícula <b>se guarda primero en el sistema</b> y solo si se guardó bien se imprime (si falla, no sale ningún papel y se avisa). Después de que el apoderado firme, presiona «Finalizar» para enviar el comprobante al correo.
     </div>
     <div id="memosPantalla"></div>
     <div class="memo-actions">
-      <button class="btn btn-ghost" data-click="mostrar" data-args='["scr-form"]'>← Volver a la ficha</button>
+      <button class="btn btn-ghost" data-click="volverALaFicha">← Volver a la ficha</button>
       <button class="btn btn-gold" data-click="imprimirMemos">🖨️ Imprimir documentos</button>
     </div>
   </section>
@@ -551,6 +551,7 @@
         <button class="btn btn-ghost" data-click="descargarYVaciar" id="btnDescargarVaciar">🧹 Descargar Excel y vaciar la base</button>
         <button class="btn btn-ghost" data-click="descargarExcelLibro">📘 Excel formato libro digital</button>
         <button class="btn btn-ghost" data-click="abrirContadorFolio">🔢 Contador de folio</button>
+        <button class="btn btn-ghost" data-click="abrirControlFolios">🔍 Control de folios</button>
         <button class="btn btn-ghost" data-click="copiarTabla" id="btnCopiarTabla">📋 Copiar tabla</button>
         <button class="btn btn-ghost" data-click="descargarRespaldoCifrado" id="btnRespaldoCifrado" hidden>💾 Respaldo cifrado</button>
       </div>
@@ -603,7 +604,7 @@
 <div class="overlay" id="ovFirma">
   <div class="modal">
     <h3>Firma del apoderado</h3>
-    <p><b>El apoderado debe firmar los tres documentos impresos para seguir con el proceso.</b><br><br>¿Deseas finalizar la matrícula? Al finalizar, los datos se guardarán en la base de datos y se enviará un comprobante al correo del apoderado.</p>
+    <p><b>El apoderado debe firmar los tres documentos impresos para seguir con el proceso.</b><br><br>La matrícula <b>ya quedó guardada en el sistema</b> al imprimir. Al finalizar se envía el comprobante al correo del apoderado y se libera tu módulo. ¿Finalizar?</p>
     <div class="modal-btns">
       <button class="btn btn-ghost" data-click="cerrar" data-args='["ovFirma"]'>Aún no</button>
       <button class="btn btn-pri" id="btnFinalizar" data-click="finalizarMatricula">Finalizar ✓</button>
@@ -731,6 +732,14 @@
   </div>
 </div>
 
+<div class="overlay" id="ovControlFolios">
+  <div class="modal">
+    <h3>Control de folios</h3>
+    <div id="controlFoliosCuerpo"></div>
+    <div class="modal-btns"><button class="btn btn-pri" data-click="cerrar" data-args='["ovControlFolios"]'>Cerrar</button></div>
+  </div>
+</div>
+
 <div class="overlay" id="ovEliminar">
   <div class="modal">
     <h3>Eliminar matrícula</h3>
@@ -791,7 +800,7 @@
 
 <script src="js/cifrado.js?v=20261121"></script>
 <script src="js/llave-publica.js?v=20261121"></script>
-<script src="js/app.js?v=20261225"></script>
+<script src="js/app.js?v=20261226"></script>
 <script src="js/ui.js?v=20261121"></script>
 </body>
 </html>
