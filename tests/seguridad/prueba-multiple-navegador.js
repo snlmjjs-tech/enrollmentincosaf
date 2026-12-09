@@ -72,7 +72,7 @@ const gn = (n, g) => n === 1 ? g : g + n;
 async function llenarEst(pg, n, o) {
   const f = (c, v) => c === 'nombre' ? ayuda.llenaNombre(pg, idE(n, '').replace(/_$/, ''), v) : c === 'comuna' ? ayuda.llenaComuna(pg, idE(n, c), v) : pg.fill(idE(n, c), v);
   await radioPill(pg, `input[name=tipo_${n}][value=${o.tipo}]`);
-  await f('nombre', o.nombre); await f('rut', o.rut); await pg.press(idE(n, 'rut'), 'Tab'); await f('fnac', '2012-05-10'); await f('dir', 'Calle Ficticia 123 TEST');
+  await f('nombre', o.nombre); await f('rut', o.rut); await pg.press(idE(n, 'rut'), 'Tab'); await f('fnac', '10-05-2012'); await f('dir', 'Calle Ficticia 123 TEST');
   await f('comuna', 'Comuna TEST'); await f('nacionalidad', 'Chilena'); await f('cel', '+56 9 0000 0000');
   if (o.tipo === 'nuevo') { await f('procedencia', 'Colegio TEST'); if (o.curso) await pg.selectOption(idE(n, 'cursoNuevo'), o.curso); }
   else { await pg.selectOption(idE(n, 'cursoAnt'), o.curso || '2° Medio'); if ((o.curso || '2° Medio') === '4° Medio') await f('letraAnt', o.letra || 'a'); }
@@ -164,7 +164,7 @@ const H = [
     ok('los campos con error se marcan en rojo (y solo los del estudiante afectado)', await pg.evaluate(() => document.getElementById('e2_rut').classList.contains('bad') && !document.getElementById('e_rut').classList.contains('bad') && document.getElementById('e3_nombres').classList.contains('bad')));
     await capturar(pg, 'validacion_multiple');
     await pg.fill('#e2_rut', H[1].rut); await pg.fill('#e3_rut', H[1].rut); await pg.press('#e3_rut', 'Tab');
-    await ayuda.llenaNombre(pg, '#e3', 'Otro'); await pg.fill('#e3_fnac', '2012-01-01'); await pg.fill('#e3_dir', 'x'); await ayuda.llenaComuna(pg, '#e3_comuna', 'x'); await pg.fill('#e3_nacionalidad', 'x'); await pg.fill('#e3_cel', '1'); await pg.fill('#e3_procedencia', 'x');
+    await ayuda.llenaNombre(pg, '#e3', 'Otro'); await pg.fill('#e3_fnac', '01-01-2012'); await pg.fill('#e3_dir', 'x'); await ayuda.llenaComuna(pg, '#e3_comuna', 'x'); await pg.fill('#e3_nacionalidad', 'x'); await pg.fill('#e3_cel', '1'); await pg.fill('#e3_procedencia', 'x');
     for (const g of ['rep', 'pie', 'salud', 'rel']) await radioPill(pg, `input[name=${g}3][value=no]`);
     await enviar(pg);
     ok('el mismo RUT en dos estudiantes de la solicitud se rechaza nombrando al estudiante', (await pant(pg)) === 'scr-form' && (await pg.evaluate(() => [...document.querySelectorAll('#bannerDetalle li')].map(l => l.textContent).join('|'))).includes('RUT está repetido'));

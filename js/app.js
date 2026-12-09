@@ -537,6 +537,22 @@ function formatearPromedio(txt){
   return d.length < 2 ? d : d[0] + "," + d.slice(1);
 }
 document.addEventListener("input", ev => { if (ev.target && /(^|_)prom8$/.test(ev.target.id || "")) ev.target.value = formatearPromedio(ev.target.value); });
+// Fecha de nacimiento: se escribe DÍA-MES-AÑO (los números y los guiones aparecen solos: 15032012 → 15-03-2012).
+// En el sistema se guarda como AAAA-MM-DD (así la ordena y la valida la base); en pantalla, impresos y Excel se muestra DD-MM-AAAA.
+function formatearFecha(txt){
+  const d = String(txt || "").replace(/\D/g, "").slice(0, 8);
+  return d.length <= 2 ? d : d.length <= 4 ? d.slice(0, 2) + "-" + d.slice(2) : d.slice(0, 2) + "-" + d.slice(2, 4) + "-" + d.slice(4);
+}
+function fechaAISO(txt){
+  const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(String(txt || "").trim());
+  if (!m) return "";
+  const dia = +m[1], mes = +m[2], anio = +m[3], f = new Date(anio, mes - 1, dia);
+  if (f.getFullYear() !== anio || f.getMonth() !== mes - 1 || f.getDate() !== dia) return "";
+  if (anio < 1990 || f > new Date()) return "";
+  return `${m[3]}-${m[2]}-${m[1]}`;
+}
+const fechaCL = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "")); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(iso || ""); };
+document.addEventListener("input", ev => { if (ev.target && /(^|_)fnac$/.test(ev.target.id || "")) ev.target.value = formatearFecha(ev.target.value); });
 // Promedio de egreso de 8° básico: opcional; si se escribe debe ser una nota de 1,0 a 7,0 (coma o punto, hasta 2 decimales). Se guarda con coma.
 function parsePromedio(txt){
   const t = String(txt || "").trim().replace(",", ".");
@@ -567,7 +583,7 @@ function rutValido(r){
 /* ---------- Datos de prueba: escribir 2179 en el RUT del estudiante y salir del campo (profesores y apoderados) ---------- */
 function llenarDatosPrueba(){
   const set = (id,val)=>{ ponerValor(document.getElementById(id), val); };
-  set("e_nombres","Prueba"); set("e_apPat","Matrículas"); set("e_apMat","Demo"); componerNombre("e"); set("e_rut","11.111.111-1"); set("e_fnac","2012-03-15");
+  set("e_nombres","Prueba"); set("e_apPat","Matrículas"); set("e_apMat","Demo"); componerNombre("e"); set("e_rut","11.111.111-1"); set("e_fnac","15-03-2012");
   set("e_dir","Calle de Prueba 393"); set("e_comuna","San Fernando"); set("e_nacionalidad","Chilena");
   set("e_cel","393893"); set("e_mail","");
   if (tipoEstudiante==="nuevo"){ set("e_procedencia","Colegio de Prueba"); set("e_prom8","5,8"); }
@@ -610,7 +626,7 @@ function validarEstudiante(n){
   chk("apPat", "Apellido paterno", !v("apPat"));
   if ($(eid(n, "tieneSocial")).checked) chk("nombreSocial", "Nombre social", !v("nombreSocial"));
   chk("rut", "RUT", !rutValido(v("rut")));
-  chk("fnac", "Fecha de nacimiento", !v("fnac"));
+  chk("fnac", "Fecha de nacimiento (día-mes-año, por ejemplo 15-03-2012)", !fechaAISO(v("fnac")));
   chk("dir", "Dirección", !v("dir"));
   chk("comuna", "Comuna (elige una de la lista)", !comunaOficial(v("comuna")));
   chk("nacionalidad", "Nacionalidad", !v("nacionalidad"));
@@ -714,7 +730,7 @@ function leerEstudiante(n){
   return {
     tipo,
     estudiante: {
-      nombre: componerNombre(eid(n, "nombre").replace(/_nombre$/, "")), nombres: v("nombres"), apellidoPaterno: v("apPat"), apellidoMaterno: v("apMat"), nombreSocial: $(eid(n, "tieneSocial")).checked ? v("nombreSocial") : "", rut: v("rut"), fnac: v("fnac"), direccion: v("dir"),
+      nombre: componerNombre(eid(n, "nombre").replace(/_nombre$/, "")), nombres: v("nombres"), apellidoPaterno: v("apPat"), apellidoMaterno: v("apMat"), nombreSocial: $(eid(n, "tieneSocial")).checked ? v("nombreSocial") : "", rut: v("rut"), fnac: fechaAISO(v("fnac")), direccion: v("dir"),
       comuna: comunaOficial(v("comuna")) || v("comuna"), nacionalidad: v("nacionalidad"),
       celular: v("cel"), correo: v("mail"),
       procedencia: tipo==="nuevo" ? v("procedencia") : "",
@@ -950,7 +966,7 @@ function llenarEstudiante(n, x){
   const E = x.estudiante || {};
   const set = (c, val) => { ponerValor($(eid(n, c)), val); };
   fijarTipo(n, x.tipo);
-  ponerNombrePersona(eid(n, "nombre").replace(/_nombre$/, ""), E); $(eid(n, "tieneSocial")).checked = !!E.nombreSocial; actualizarNombreSocial(n); set("nombreSocial", E.nombreSocial); set("rut", E.rut); set("fnac", E.fnac); set("dir", E.direccion);
+  ponerNombrePersona(eid(n, "nombre").replace(/_nombre$/, ""), E); $(eid(n, "tieneSocial")).checked = !!E.nombreSocial; actualizarNombreSocial(n); set("nombreSocial", E.nombreSocial); set("rut", E.rut); set("fnac", fechaCL(E.fnac)); set("dir", E.direccion);
   set("comuna", E.comuna); set("nacionalidad", E.nacionalidad);
   set("cel", E.celular); set("mail", E.correo); set("obs", E.observaciones);
   if (x.tipo === "nuevo"){ set("procedencia", E.procedencia); set("prom8", E.promedio8); set("cursoNuevo", E.cursoMatricula); }
@@ -1117,7 +1133,7 @@ function fichaAntecedentesInterior(f){
         ${filaDato("Nombre del estudiante", E.nombre)}
         ${E.nombreSocial ? filaDato("Nombre social", E.nombreSocial) : ""}
         ${filaDato("RUT", E.rut)}
-        ${filaDato("Fecha de nacimiento", E.fnac)}
+        ${filaDato("Fecha de nacimiento", fechaCL(E.fnac))}
         ${filaDato("Edad", calcularEdad(E.fnac))}
         ${filaDato("Tipo de estudiante", f.tipo==="nuevo" ? "Nuevo" : "Antiguo")}
         ${filaDato("Dirección", E.direccion)}
@@ -1856,7 +1872,7 @@ function filasParaExcel(lista){
     "Ficha": r.folio, "Fecha registro": r.fechaRegistro,
     "Tipo estudiante": r.tipo==="nuevo"?"Nuevo":"Antiguo",
     "Nombre estudiante": r.estudiante.nombre, "Nombres estudiante": r.estudiante.nombres || "", "Apellido paterno estudiante": r.estudiante.apellidoPaterno || "", "Apellido materno estudiante": r.estudiante.apellidoMaterno || "", "Nombre social": r.estudiante.nombreSocial || "", "RUT estudiante": r.estudiante.rut,
-    "Fecha nacimiento": r.estudiante.fnac, "Dirección": r.estudiante.direccion,
+    "Fecha nacimiento": fechaCL(r.estudiante.fnac), "Dirección": r.estudiante.direccion,
     "Comuna": r.estudiante.comuna, "Nacionalidad": r.estudiante.nacionalidad,
     "Celular estudiante": r.estudiante.celular, "Correo estudiante": r.estudiante.correo,
     "Colegio procedencia": r.estudiante.procedencia, "Promedio egreso 8° básico": r.estudiante.promedio8 || "", "Curso 2027": r.estudiante.cursoMatricula || r.estudiante.cursoAnterior || "", "Especialidad": r.estudiante.especialidad || "", "Mención": r.estudiante.mencion || "",
@@ -1958,7 +1974,7 @@ function descargarExcelLibro(){
       "Fecha ingreso": fechaIso(r.fechaRegistro),
       "Fecha retiro": "",
       "Estado": "Activo",
-      "Dirección": E.direccion, "Fecha nacimiento": E.fnac, "Nacionalidad": E.nacionalidad,
+      "Dirección": E.direccion, "Fecha nacimiento": fechaCL(E.fnac), "Nacionalidad": E.nacionalidad,
       "Celular": E.celular, "Correo": E.correo, "Colegio procedencia": E.procedencia,
       "Curso próximo año": "",
       "Repitencia": E.repitencia, "PIE": E.pie, "Diagnóstico PIE": E.pieDiagnostico,

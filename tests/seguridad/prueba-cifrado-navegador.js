@@ -77,7 +77,7 @@ const gn = (n, g) => n === 1 ? g : g + n;
 async function llenarEst(pg, n, o) {
   const f = (c, v) => c === 'nombre' ? ayuda.llenaNombre(pg, idE(n, '').replace(/_$/, ''), v) : c === 'comuna' ? ayuda.llenaComuna(pg, idE(n, c), v) : pg.fill(idE(n, c), v);
   await radioPill(pg, `input[name=tipo_${n}][value=${o.tipo}]`);
-  await f('nombre', o.nombre); await f('rut', o.rut); await pg.press(idE(n, 'rut'), 'Tab'); await f('fnac', '2012-05-10'); await f('dir', 'Calle Ficticia 123 TEST');
+  await f('nombre', o.nombre); await f('rut', o.rut); await pg.press(idE(n, 'rut'), 'Tab'); await f('fnac', '10-05-2012'); await f('dir', 'Calle Ficticia 123 TEST');
   await f('comuna', 'Comuna TEST'); await f('nacionalidad', 'Chilena'); await f('cel', '+56 9 0000 0000');
   if (o.tipo === 'nuevo') { await f('procedencia', 'Colegio TEST'); if (o.prom !== undefined) await f('prom8', o.prom); if (o.curso) await pg.selectOption(idE(n, 'cursoNuevo'), o.curso); }
   else { await pg.selectOption(idE(n, 'cursoAnt'), o.curso || '2° Medio'); if ((o.curso || '2° Medio') === '4° Medio') await f('letraAnt', o.letra || 'a'); }
