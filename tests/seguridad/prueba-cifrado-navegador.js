@@ -80,7 +80,7 @@ async function llenarEst(pg, n, o) {
   await f('nombre', o.nombre); await f('rut', o.rut); await pg.press(idE(n, 'rut'), 'Tab'); await f('fnac', '2012-05-10'); await f('dir', 'Calle Ficticia 123 TEST');
   await f('comuna', 'Comuna TEST'); await f('nacionalidad', 'Chilena'); await f('cel', '+56 9 0000 0000');
   if (o.tipo === 'nuevo') { await f('procedencia', 'Colegio TEST'); if (o.prom !== undefined) await f('prom8', o.prom); if (o.curso) await pg.selectOption(idE(n, 'cursoNuevo'), o.curso); }
-  else { await pg.selectOption(idE(n, 'cursoAnt'), o.curso || '2° Medio'); }
+  else { await pg.selectOption(idE(n, 'cursoAnt'), o.curso || '2° Medio'); if ((o.curso || '2° Medio') === '4° Medio') await f('letraAnt', o.letra || 'a'); }
   await radioPill(pg, `input[name=${gn(n, 'rep')}][value=no]`);
   await radioPill(pg, `input[name=${gn(n, 'pie')}][value=${o.pie || 'no'}]`);
   if (o.pie === 'si') { await f('pieDiag', 'Diagnóstico TEST'); await radioPill(pg, `input[name=${gn(n, 'pieDoc')}][value=si]`); }
