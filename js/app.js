@@ -1855,24 +1855,26 @@ async function reenviarCorreo(solicitudId){
 function confirmarEliminar(key, nombre){
   claveEliminarPendiente = key;
   document.getElementById("nombreEliminar").textContent = nombre;
-  document.getElementById("inEliminador").value = ""; document.getElementById("errEliminador").textContent = "";
+  document.getElementById("inClaveBorrar").value = ""; document.getElementById("errClaveBorrar").textContent = "";
   abrir("ovEliminar");
 }
 async function eliminarMatricula(){
   if (!claveEliminarPendiente) return;
-  const responsable = document.getElementById("inEliminador").value.trim();
-  if (responsable.length < 3){ document.getElementById("errEliminador").textContent = "Escribe tu nombre para registrar quién elimina."; return; }
+  const claveBorrar = document.getElementById("inClaveBorrar").value;
+  if (!claveBorrar){ document.getElementById("errClaveBorrar").textContent = "Escribe la clave de borrado."; return; }
   const btn = document.getElementById("btnConfirmarEliminar");
   btn.disabled = true; btn.textContent = "Eliminando…";
   try{
-    await rpc("eliminar_matricula", { p_clave: tokenAdmin, p_id: claveEliminarPendiente, p_responsable: responsable });
+    const ok = await rpc("eliminar_matricula", { p_clave: tokenAdmin, p_id: claveEliminarPendiente, p_clave_borrar: claveBorrar });
+    if (!ok){ document.getElementById("errClaveBorrar").textContent = "Clave de borrado incorrecta. No se eliminó nada."; return; }   // el cuadro sigue abierto para reintentar
+    claveEliminarPendiente = null;
     cerrar("ovEliminar");
     cargarAdmin();
   }catch(err){
+    claveEliminarPendiente = null;
     aviso("No se pudo eliminar", err.message);
   }finally{
     btn.disabled = false; btn.textContent = "Eliminar definitivamente";
-    claveEliminarPendiente = null;
   }
 }
 // Filas del Excel principal (también las usa «Copiar tabla»)
@@ -1943,7 +1945,7 @@ async function descargarYVaciar(){
   document.getElementById("vaciarArchivo").textContent = archivo;
   document.getElementById("vaciarCantidad").textContent = String(lista.length);
   document.getElementById("vaciarSiguiente").textContent = sig ? `La próxima matrícula tendrá el folio N° ${sig}.` : "";
-  document.getElementById("vaciarConfirmar").value = "";
+  document.getElementById("vaciarConfirmar").value = ""; document.getElementById("vaciarClaveBorrar").value = "";
   document.getElementById("vaciarEstado").textContent = "";
   document.getElementById("btnVaciarOk").disabled = false;
   abrir("ovVaciar");
@@ -1952,11 +1954,17 @@ async function confirmarVaciar(){
   if (!vaciarPendiente) return;
   const est = document.getElementById("vaciarEstado");
   if (document.getElementById("vaciarConfirmar").value.trim().toUpperCase() !== "VACIAR"){ est.textContent = "Escribe la palabra VACIAR para confirmar."; return; }
+  const claveBorrar = document.getElementById("vaciarClaveBorrar").value;
+  if (!claveBorrar){ est.textContent = "Escribe la clave de borrado."; return; }
   const btn = document.getElementById("btnVaciarOk"); btn.disabled = true;
   const { claves, cantidad } = vaciarPendiente;
   let hechas = 0, fallidas = 0;
   for (const k of claves){
-    try{ await rpc("eliminar_matricula", { p_clave: tokenAdmin, p_id: k, p_responsable: "VACIAR BASE (descarga de Excel)" }); hechas++; }catch(e){ console.error(e); fallidas++; }
+    try{
+      const ok = await rpc("eliminar_matricula", { p_clave: tokenAdmin, p_id: k, p_clave_borrar: claveBorrar });
+      if (!ok){ est.textContent = "Clave de borrado incorrecta. No se borró nada."; btn.disabled = false; return; }
+      hechas++;
+    }catch(e){ console.error(e); fallidas++; }
     est.textContent = `Borrando… ${hechas + fallidas} de ${cantidad}`;
   }
   vaciarPendiente = null;

@@ -48,6 +48,7 @@ base 5499 "$ANTERIOR";  correr prueba-nombres-separados-sql node tests/seguridad
 base 5499 "$ANTERIOR";  correr prueba-religion-sql node tests/seguridad/prueba-religion-sql.js
 base 5499 "$ANTERIOR";  correr prueba-bloqueo-login-sql node tests/seguridad/prueba-bloqueo-login-sql.js
 base 5499 "$ANTERIOR";  correr prueba-nomina-sql node tests/seguridad/prueba-nomina-sql.js
+base 5499 "$ANTERIOR";  correr prueba-borrado-sql node tests/seguridad/prueba-borrado-sql.js
 base 5499 "$ANTERIOR";  correr prueba-servidor node tests/seguridad/prueba-servidor.js
 base 5499 "$ANTERIOR";  correr prueba-servidor-navegador node tests/seguridad/prueba-servidor-navegador.js
 echo; echo "=== RESUMEN (también en $RESUMEN) ==="; cat "$RESUMEN"

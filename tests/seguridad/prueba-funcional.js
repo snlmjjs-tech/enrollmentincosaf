@@ -70,8 +70,8 @@ const hayPdftotext = (() => { try { execFileSync('pdftotext', ['-v'], { stdio: '
 const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incosaf-pdf-')); const f = path.join(d, 'c.pdf'); fs.writeFileSync(f, buf); try { return execFileSync('pdftotext', ['-layout', f, '-']).toString(); } finally { fs.rmSync(d, { recursive: true, force: true }); } };
 
 (async () => {
-  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql', 'supabase/migraciones/013_responsable_al_eliminar.sql']) execFileSync('psql', ['-h', '127.0.0.1', '-p', PUERTO, '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
-  await db.admin(`update public.config set modo_transicion=false; update public.config set clave_script_hash = extensions.crypt('${SECRETO}', extensions.gen_salt('bf')) where id; delete from public.intentos; delete from public.sesiones; delete from public.matriculas; delete from public.solicitudes; delete from public.prematriculas`);
+  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql', 'supabase/migraciones/013_clave_para_eliminar.sql']) execFileSync('psql', ['-h', '127.0.0.1', '-p', PUERTO, '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
+  await db.admin(`update public.config set clave_borrar_hash = extensions.crypt('clave-borrar-ficticia', extensions.gen_salt('bf')); update public.config set modo_transicion=false; update public.config set clave_script_hash = extensions.crypt('${SECRETO}', extensions.gen_salt('bf')) where id; delete from public.intentos; delete from public.sesiones; delete from public.matriculas; delete from public.solicitudes; delete from public.prematriculas`);
   navegador = await ayuda.sinMayusculas(await chromium.launch()); const sRama = await servir(RAIZ), base = `http://127.0.0.1:${sRama.address().port}`;
   gs = crearEntorno({ codigo: CODIGO, props: PROPS, sync });
   try {
@@ -245,9 +245,11 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     await pg.click(`#tbodyAdmin tr:nth-child(${fDos}) .btn-del[title^="Eliminar"]`); await pg.waitForTimeout(400);
     ok('el cuadro de confirmación nombra al estudiante TEST', /TEST Dos/.test(await pg.textContent('#nombreEliminar')));
     await pg.click('#btnConfirmarEliminar'); await pg.waitForTimeout(300);
-    ok('sin escribir quién elimina, NO se elimina y lo pide', (await db.admin(`select count(*)::int c from public.matriculas`)).rows[0].c === 2 && /nombre/i.test(await pg.textContent('#errEliminador')));
-    await pg.fill('#inEliminador', 'Ana Funcionaria TEST'); await pg.click('#btnConfirmarEliminar'); await pg.waitForTimeout(900);
-    ok('la auditoría registra quién eliminó la matrícula', (await db.admin(`select detalle->>'responsable' r from public.auditoria where accion = 'eliminar_matricula' order by id desc limit 1`)).rows[0].r === 'Ana Funcionaria TEST');
+    ok('sin escribir la clave de borrado, NO se elimina y la pide', (await db.admin(`select count(*)::int c from public.matriculas`)).rows[0].c === 2 && /clave/i.test(await pg.textContent('#errClaveBorrar')));
+    await pg.fill('#inClaveBorrar', 'clave-equivocada'); await pg.click('#btnConfirmarEliminar'); await pg.waitForTimeout(600);
+    ok('con una clave de borrado incorrecta NO se elimina y lo avisa', (await db.admin(`select count(*)::int c from public.matriculas`)).rows[0].c === 2 && /incorrecta/i.test(await pg.textContent('#errClaveBorrar')));
+    await pg.fill('#inClaveBorrar', 'clave-borrar-ficticia'); await pg.click('#btnConfirmarEliminar'); await pg.waitForTimeout(900);
+    ok('con la clave correcta se elimina y queda en la auditoría', (await db.admin(`select count(*)::int c from public.auditoria where accion = 'eliminar_matricula'`)).rows[0].c >= 1);
     const quedan = (await db.admin(`select datos->'estudiante'->>'nombre' n from public.matriculas order by 1`)).rows.map(r => r.n);
     ok('se eliminó SOLO «TEST Dos»; «TEST Uno» sigue', quedan.length === 1 && quedan[0] === 'Estudiante TEST Uno', JSON.stringify(quedan));
     ok('el panel no produjo errores', pg.errores.length === 0, pg.errores.join('|'));

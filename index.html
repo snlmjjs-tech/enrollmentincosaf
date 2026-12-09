@@ -722,6 +722,7 @@
     <p><b>Antes de continuar:</b> ábrelo, comprueba que tiene todas las filas y guárdalo en dos lugares seguros. Después de vaciar, esas matrículas quedan <b>solo en ese Excel</b> y no se pueden recuperar de la base.</p>
     <p id="vaciarSiguiente" class="hint"></p>
     <div class="field"><label>Escribe <b>VACIAR</b> para borrar esas matrículas de la base</label><input type="text" id="vaciarConfirmar" autocomplete="off"></div>
+    <div class="field"><label for="vaciarClaveBorrar">Clave de borrado</label><input type="password" id="vaciarClaveBorrar" autocomplete="off"></div>
     <div class="hint" id="vaciarEstado"></div>
     <div class="modal-btns">
       <button class="btn btn-ghost" data-click="cerrar" data-args='["ovVaciar"]'>Cancelar (no borra nada)</button>
@@ -734,7 +735,7 @@
   <div class="modal">
     <h3>Eliminar matrícula</h3>
     <p>¿Confirmas eliminar la matrícula de <b id="nombreEliminar"></b>? Esta acción no se puede deshacer.</p>
-    <div class="field"><label for="inEliminador">Tu nombre (quien elimina) <span class="req">*</span></label><input type="text" id="inEliminador" maxlength="80" autocomplete="off"><div class="hint">Queda registrado junto con el folio y la hora.</div><div class="hint" id="errEliminador" style="color:var(--error)"></div></div>
+    <div class="field"><label for="inClaveBorrar">Clave de borrado <span class="req">*</span></label><input type="password" id="inClaveBorrar" autocomplete="off"><div class="hint" id="errClaveBorrar" style="color:var(--error)"></div></div>
     <div class="modal-btns">
       <button class="btn btn-ghost" data-click="cerrar" data-args='["ovEliminar"]'>Cancelar</button>
       <button class="btn" style="background:var(--error);color:#fff" id="btnConfirmarEliminar" data-click="eliminarMatricula">Eliminar definitivamente</button>
@@ -790,7 +791,7 @@
 
 <script src="js/cifrado.js?v=20261121"></script>
 <script src="js/llave-publica.js?v=20261121"></script>
-<script src="js/app.js?v=20261224"></script>
+<script src="js/app.js?v=20261225"></script>
 <script src="js/ui.js?v=20261121"></script>
 </body>
 </html>
