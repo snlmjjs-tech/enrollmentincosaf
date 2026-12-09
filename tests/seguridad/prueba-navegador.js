@@ -382,6 +382,8 @@ function servidorEstatico() {
     ok('al escribir 8 dígitos queda +569 1234 5678', (await pg.inputValue('#e_cel')) === '+569 1234 5678', await pg.inputValue('#e_cel'));
     await pg.fill('#a_cel', '987654321'); ok('un número pegado de 9 dígitos con 9 inicial se normaliza', (await pg.inputValue('#a_cel')) === '+569 8765 4321', await pg.inputValue('#a_cel'));
     await pg.fill('#a_cel', '+56 9 8765 4321'); ok('un número con el formato antiguo queda igual que los demás', (await pg.inputValue('#a_cel')) === '+569 8765 4321', await pg.inputValue('#a_cel'));
+    await pg.fill('#a_cel', '+569 '); await pg.click('#a_cel'); await pg.keyboard.press('End'); await pg.keyboard.type('+56 9 8765 4321');
+    ok('un número completo escrito después del +569 no repite el prefijo', (await pg.inputValue('#a_cel')) === '+569 8765 4321', await pg.inputValue('#a_cel'));
     await pg.fill('#a_cel', '+569 '); await pg.fill('#e_cel', '+569 ');
     const err = await pg.evaluate(() => { document.querySelector('#ficha button[type=submit]').click(); return document.getElementById('avisoTexto') ? document.getElementById('avisoTexto').textContent : ''; });
     await pg.waitForTimeout(400);

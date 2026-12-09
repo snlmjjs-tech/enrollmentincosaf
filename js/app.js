@@ -519,6 +519,9 @@ function formatearCelular(txt){
   if (d.startsWith("569")) d = d.slice(3);
   else if (d.startsWith("56")) d = d.slice(2);
   else if (d.length === 9 && d.startsWith("9")) d = d.slice(1);
+  // número completo escrito a continuación del «+569» que ya venía puesto: se quita el prefijo repetido
+  if (d.length > 8 && d.startsWith("569")) d = d.slice(3);
+  else if (d.length > 8 && d.startsWith("56")) d = d.slice(2);
   d = d.slice(0, 8);
   return "+569 " + d.slice(0, 4) + (d.length > 4 ? " " + d.slice(4) : "");
 }
