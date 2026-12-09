@@ -84,7 +84,7 @@ async function llenarEst(pg, n, o) {
   await radioPill(pg, `input[name=${gn(n, 'rep')}][value=no]`);
   await radioPill(pg, `input[name=${gn(n, 'pie')}][value=${o.pie || 'no'}]`);
   if (o.pie === 'si') { await f('pieDiag', 'Diagnóstico TEST'); await radioPill(pg, `input[name=${gn(n, 'pieDoc')}][value=si]`); }
-  await radioPill(pg, `input[name=${gn(n, 'salud')}][value=no]`); await radioPill(pg, `input[name=${gn(n, 'rel')}][value=no]`);
+  await radioPill(pg, `input[name=${gn(n, 'salud')}][value=no]`); if (await pg.isVisible(`#est${n} .bloque-rel`)) await radioPill(pg, `input[name=${gn(n, 'rel')}][value=no]`);
   if (n > 1 && o.parentesco) await pg.selectOption(idE(n, 'parentesco'), o.parentesco);
   if (n > 1 && o.vive) await pg.selectOption(idE(n, 'vive'), o.vive);
 }

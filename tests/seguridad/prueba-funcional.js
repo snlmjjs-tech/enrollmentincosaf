@@ -57,7 +57,7 @@ async function llenar(pg, o) {
   await set('e_nombre', o.nombre); await set('e_rut', o.rut); await pg.press('#e_rut', 'Tab'); await set('e_fnac', '10-05-2012'); await set('e_dir', 'Calle Ficticia 123 TEST'); await set('e_comuna', 'Comuna TEST'); await set('e_nacionalidad', 'Chilena'); await set('e_cel', '+56 9 0000 0000'); await set('e_mail', o.mailE || '');
   if (o.tipo === 'nuevo') { await set('e_procedencia', 'Colegio TEST'); if (o.prom !== undefined) await set('e_prom8', o.prom); } else { await pg.selectOption('#e_cursoAnt', { index: 1 }); }
   await radio(pg, 'rep', 'no'); await radio(pg, 'pie', o.pie || 'no'); if (o.pie === 'si') { await set('e_pieDiag', 'Diagnóstico TEST'); await radio(pg, 'pieDoc', 'si'); }
-  await radio(pg, 'rel', 'no'); await radio(pg, 'salud', o.salud || 'no'); if (o.salud === 'si') await set('e_saludDet', 'Detalle salud TEST');
+  if (await pg.isVisible('.bloque-rel')) await radio(pg, 'rel', 'no'); await radio(pg, 'salud', o.salud || 'no'); if (o.salud === 'si') await set('e_saludDet', 'Detalle salud TEST');
   await set('a_nombre', o.apo || 'Apoderado TEST'); await set('a_rut', o.rutA); await pg.press('#a_rut', 'Tab'); await set('a_edad', '40'); await set('a_dir', 'Calle Ficticia 123 TEST'); await set('a_comuna', 'Comuna TEST'); await set('a_nacionalidad', 'Chilena'); await set('a_cel', '+56 9 0000 0001'); await set('a_mail', o.mailA === undefined ? '' : o.mailA);
   await pg.selectOption('#a_parentesco', { index: 1 }); await pg.check('#consent_datos'); if (o.pie === 'si' || o.salud === 'si') await pg.check('#consent_sensibles'); await pg.selectOption('#a_nivel', { index: 1 }); await pg.selectOption('#a_laboral', { index: 1 });
   if (o.sup) { await radio(pg, 'sup', 'si'); await set('s_nombre', 'Suplente TEST'); await set('s_rut', o.rutS); await pg.press('#s_rut', 'Tab'); await set('s_edad', '35'); await set('s_dir', 'Calle Ficticia 9 TEST'); await set('s_comuna', 'Comuna TEST'); await set('s_nacionalidad', 'Chilena'); await set('s_cel', '+56 9 0000 0002'); await pg.selectOption('#s_parentesco', { index: 1 }); }
@@ -120,9 +120,18 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     ok('sin tilde igual la reconoce («Chépica»)', (await pg.inputValue('#e_comuna')) === 'Chépica');
     await pg.fill('#e_comuna', 'Santiago');
     ok('una comuna fuera de la lista no deja avanzar', JSON.stringify(await pg.evaluate(() => validarEstudiante(1))).includes('Comuna'));
+    await pg.selectOption('#e_cursoNuevo', '1° Medio');
     ok('la ficha pregunta si opta por Religión (Sí/No) y es obligatoria', await pg.evaluate(() => { document.querySelectorAll('input[name="rel"]').forEach(r => { r.checked = false; }); return validarEstudiante(1).some(x => /Religi/.test(x)) && document.querySelectorAll('input[name="rel"]').length === 2; }));
     await radio(pg, 'rel', 'no');
     ok('con la opción marcada ya no se pide la religión', !(await pg.evaluate(() => validarEstudiante(1))).some(x => /Religi/.test(x)));
+    ok('la religión se pregunta solo en 1° y 2° Medio, no en 3° ni 4°', await pg.evaluate(() => {
+      const vis = c => { const s = document.getElementById('e_cursoNuevo'); s.value = c; actualizarEspecialidad(1); return !document.querySelector('#est1 .bloque-rel').hidden; };
+      const r = [vis('1° Medio'), vis('2° Medio')];
+      document.querySelector('input[name="rel"][value="si"]').checked = true; r.push(vis('3° Medio'));
+      r.push(!document.querySelector('input[name="rel"]:checked'), !validarEstudiante(1).some(x => /Religi/.test(x)), vis('4° Medio'));
+      vis('1° Medio'); return JSON.stringify(r) === JSON.stringify([true, true, false, true, true, false]);
+    }));
+    await pg.selectOption('#e_cursoNuevo', '4° Medio'); await pg.selectOption('#e_especialidad', 'Administración'); await pg.selectOption('#e_mencion', 'Logística');   // se vuelve al estado anterior (4° Medio: sin religión)
     { const ctx = await navegador.newContext(); await ctx.addInitScript(() => { window.FORZAR_MAYUSCULAS = true; }); const pm = await ctx.newPage(); await pm.goto(base + '/'); await pm.waitForTimeout(300); await pm.evaluate(() => iniciarFicha('nuevo'));
       await pm.type('#e_nombres', 'ana maría ñandú'); await pm.type('#e_dir', 'calle ñuñoa 12'); await pm.fill('#e_mail', 'ana@correo.cl');
       ok('al escribir todo queda en MAYÚSCULAS (incluye Ñ y tildes)', (await pm.inputValue('#e_nombres')) === 'ANA MARÍA ÑANDÚ' && (await pm.inputValue('#e_dir')) === 'CALLE ÑUÑOA 12');
