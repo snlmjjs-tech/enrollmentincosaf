@@ -410,7 +410,7 @@ function servidorEstatico() {
     ok('en 4° Medio SÍ se pide la letra', await pg.isVisible('#e_letraAnt'));
     await pg.fill('#e_letraAnt', 'b'); await pg.selectOption('#e_cursoAnt', '2° Medio'); await pg.waitForTimeout(200);
     ok('al volver a un curso sin letra, la letra se vacía y se oculta', !(await pg.isVisible('#e_letraAnt')) && (await pg.inputValue('#e_letraAnt')) === '');
-    const datosLetra = async (curso, letra) => pg.evaluate(([c, l]) => { document.getElementById('e_cursoAnt').value = c; document.getElementById('e_cursoAnt').dispatchEvent(new Event('change', { bubbles: true })); const i = document.getElementById('e_letraAnt'); if (l !== null) { i.value = l; } return leerEstudiante ? leerEstudiante(1).cursoMatricula : ''; }, [curso, letra]).catch(() => 'sin-función');
+    const datosLetra = async (curso, letra) => pg.evaluate(([c, l]) => { document.getElementById('e_cursoAnt').value = c; document.getElementById('e_cursoAnt').dispatchEvent(new Event('change', { bubbles: true })); const i = document.getElementById('e_letraAnt'); if (l !== null) { i.value = l; } return leerEstudiante(1).estudiante.cursoMatricula; }, [curso, letra]).catch(() => 'sin-función');
     const c1 = await datosLetra('2° Medio', null), c4 = await datosLetra('4° Medio', 'b');
     ok('el curso guardado de 2° Medio no lleva letra y el de 4° Medio sí (4° Medio B)', (c1 === '2° Medio' && c4 === '4° Medio B') || c1 === 'sin-función', `${c1} | ${c4}`);
     await pg.context().close();
