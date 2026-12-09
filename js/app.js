@@ -1296,7 +1296,8 @@ function agregarPaginaDocumento(doc, f, d){
 }
 
 /* ---------- Comprobante de matrícula en PDF (para adjuntar al correo) ---------- */
-function generarComprobantePDFBase64(f){
+// soloCertificado: el PDF que se descarga/imprime lleva únicamente el certificado (1 hoja); el que se adjunta al correo lleva además las normas y el consentimiento
+function generarComprobantePDFBase64(f, soloCertificado){
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: "mm", format: "letter", compress: true });   // compress: sin esto jsPDF 4.x triplica el tamaño
   const E = f.estudiante, A = f.apoderado;
@@ -1334,6 +1335,8 @@ function generarComprobantePDFBase64(f){
   doc.setFontSize(9);
   doc.setTextColor(120);
   doc.text("Este certificado acredita el registro de la matrícula en el sistema del establecimiento.", ancho/2, 275, { align:"center", maxWidth: ancho-30 });
+
+  if (soloCertificado) return doc.output("datauristring").split(",")[1];
 
   // Página 2: normas de convivencia (toma de conocimiento) · Página 3: consentimiento de datos (mismo texto que las hojas impresas; esta copia llega por correo)
   agregarPaginaDocumento(doc, f, { titulo: "NORMAS ESENCIALES DE CONVIVENCIA", intro: textoTomaConocimiento(f), items: [], extra: "El texto completo de las Normas Esenciales de Convivencia (extracto del Reglamento Interno) se entrega impreso en el establecimiento y está disponible allí.", cierre: "", tam: 11 });
@@ -2054,7 +2057,7 @@ async function guardarFolioFicha(){
 // Certificado de matrícula en PDF para entregar en papel (apoderado sin correo o que lo necesita impreso)
 function descargarCertificadoPdf(f){
   try{
-    const bin = atob(generarComprobantePDFBase64(f));
+    const bin = atob(generarComprobantePDFBase64(f, true));
     const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
     const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
     const a = document.createElement("a");

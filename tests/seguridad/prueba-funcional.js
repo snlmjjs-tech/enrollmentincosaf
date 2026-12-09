@@ -189,6 +189,7 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     ok('finaliza: pantalla de comprobante con «Ficha N»', (await pant(pg)) === 'scr-done' && /Ficha \d+/.test(await pg.textContent('#folioTxt')));
     { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }).catch(() => null), pg.click('#doneCertificados button')]);
       const ruta = dl ? await dl.path() : null; const cab = ruta ? fs.readFileSync(ruta).subarray(0, 5).toString() : '';
+      ok('el certificado que se descarga/imprime trae UNA sola hoja (sin normas ni consentimiento)', !!ruta && (fs.readFileSync(ruta).toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length === 1);
       ok('el botón «Certificado de matrícula (PDF)» descarga un PDF para imprimirlo (apoderado sin correo)', !!dl && cab === '%PDF-' && /Certificado de matricula/.test(dl.suggestedFilename()), dl ? dl.suggestedFilename() + ' / ' + cab : 'sin descarga'); }
     const folioVisto = (await pg.textContent('#folioTxt')).replace(/\D/g, '');
     const fila = (await db.admin(`select * from public.matriculas where datos->'estudiante'->>'nombre'='Estudiante TEST Uno'`)).rows;
