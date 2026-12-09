@@ -69,6 +69,9 @@ const PARENTESCOS = ["Madre", "Padre", "Abuelo(a)", "Hermano(a)", "Tío(a)", "Tu
 
 // Mensajes del servidor que sí se muestran tal cual (están escritos para el usuario). Cualquier otro
 // error de la base se registra en la consola y al usuario se le muestra un mensaje general.
+// Los folios se guardan como número en la base (1, 2, 3…) y se MUESTRAN con letra: A1, A2, A3… (en pantalla, PDF, Excel y correo)
+const PREFIJO_FOLIO = "A";
+const fol = n => (n === undefined || n === null || n === "" || n === "—") ? "—" : PREFIJO_FOLIO + String(n).replace(/^[A-Za-z]+/, "");
 const MENSAJES_SERVIDOR = /(folio_invalido|folio_en_uso|folio_duplicado|dato_invalido|demasiados_intentos|demasiadas_solicitudes|solicitud_invalida|cifrado_obligatorio|matricula_no_encontrada): (.*)/s;
 
 // Llama a una función de la base (ver supabase/schema.sql) y lanza un Error legible si falla
@@ -1166,7 +1169,7 @@ function htmlMemosImpresion(f){
     <div class="print-memo${m.compacto ? " memo-compacto" : ""}${m.clase ? " " + m.clase : ""}">
       <div class="encabezado">
         <div class="colegio">${NOMBRE_COLEGIO}</div>
-        <div class="sub">Proceso de Matrícula 2027 — Ficha ${f.folio}</div>
+        <div class="sub">Proceso de Matrícula 2027 — Ficha ${fol(f.folio)}</div>
       </div>
       <h2>${m.titulo}</h2>
       <div class="cuerpo">${m.cuerpo}</div>
@@ -1174,7 +1177,7 @@ function htmlMemosImpresion(f){
       ${m.firmaDoble || h`<div class="firma"><span class="linea-firma">${m.firma}</span></div>`}
       <div class="pie-pagina">
         <img src="${LOGO_SRC}" alt="Logo">
-        <div class="pie-texto">${NOMBRE_COLEGIO}<br>Proceso de Matrícula 2027 — Ficha ${f.folio}</div>
+        <div class="pie-texto">${NOMBRE_COLEGIO}<br>Proceso de Matrícula 2027 — Ficha ${fol(f.folio)}</div>
       </div>
     </div>`)}${htmlFichaImpresa(f)}`;
 }
@@ -1194,13 +1197,13 @@ function htmlFichaImpresa(f){
         <img src="${LOGO_SRC}" alt="Logo">
         <div>
           <div class="colegio">${NOMBRE_COLEGIO}</div>
-          <div class="sub">Proceso de Matrícula 2027 — Ficha ${f.folio}</div>
+          <div class="sub">Proceso de Matrícula 2027 — Ficha ${fol(f.folio)}</div>
         </div>
       </div>
       ${fichaAntecedentesInterior(f)}
       <div class="pie-pagina">
         <img src="${LOGO_SRC}" alt="Logo">
-        <div class="pie-texto">${NOMBRE_COLEGIO}<br>Proceso de Matrícula 2027 — Ficha ${f.folio}</div>
+        <div class="pie-texto">${NOMBRE_COLEGIO}<br>Proceso de Matrícula 2027 — Ficha ${fol(f.folio)}</div>
       </div>
     </div>`;
 }
@@ -1246,7 +1249,7 @@ function agregarPaginaDocumento(doc, f, d){
   doc.text(`${A.nombre} - RUT ${A.rut}`, 20, y+5, { maxWidth: 90 });
   doc.text("Firma del apoderado(a) titular", 20, y+10);
   doc.setTextColor(120);
-  doc.text(`Ficha de matrícula ${f.folio}. Copia informativa del documento que se firma en el establecimiento.`, ancho/2, 275, { align:"center", maxWidth: ancho-30 });
+  doc.text(`Ficha de matrícula ${fol(f.folio)}. Copia informativa del documento que se firma en el establecimiento.`, ancho/2, 275, { align:"center", maxWidth: ancho-30 });
   doc.setTextColor(0);
 }
 
@@ -1282,7 +1285,7 @@ function generarComprobantePDFBase64(f){
 
   const yFolio = 80 + lineas.length*6 + 14;
   doc.setFontSize(10);
-  doc.text(`Ficha de matrícula: ${f.folio}`, 20, yFolio);
+  doc.text(`Ficha de matrícula: ${fol(f.folio)}`, 20, yFolio);
   const hoy = new Date().toLocaleDateString("es-CL", { day:"numeric", month:"long", year:"numeric" });
   doc.text(`San Fernando, ${hoy}.`, 20, yFolio+8);
 
@@ -1409,7 +1412,7 @@ async function finalizarMatricula(){
 }
 
 function listaFolios(fichas){
-  const f = fichas.map(x => x.folio);
+  const f = fichas.map(x => fol(x.folio));
   return f.length === 1 ? f[0] : f.slice(0, -1).join(", ") + " y " + f[f.length - 1];
 }
 function mostrarFinal(resultado, guardado){
@@ -1418,7 +1421,7 @@ function mostrarFinal(resultado, guardado){
   document.getElementById("doneLista").replaceChildren(...(fichas.length > 1 ? fichas.map((f, i) =>
     el("div", { class: "resumen-card" },
       el("h3", {}, el("span", { texto: `Estudiante ${i + 1}` }), document.createTextNode(f.estudiante.nombre)),
-      filaResumen("Ficha", f.folio), filaResumen("Curso 2027", f.estudiante.cursoMatricula || "No indicado"),
+      filaResumen("Ficha", fol(f.folio)), filaResumen("Curso 2027", f.estudiante.cursoMatricula || "No indicado"),
       filaResumen("Condición", f.tipo === "antiguo" ? "Estudiante antiguo" : "Estudiante nuevo"),
       el("div", { class: "resumen-fila" }, el("b", { texto: "Matrícula:" }), el("span", { class: "estado ok", texto: "Guardada" }),
         el("b", { texto: "Certificado:" }), el("span", { class: "estado " + (resultado.estado === "enviado" ? "ok" : "pend"), texto: resultado.estado === "enviado" ? "Enviado" : "Pendiente" })))) : []));
@@ -1429,7 +1432,7 @@ function mostrarFinal(resultado, guardado){
   document.getElementById("btnReintentarCorreo").style.display = resultado.reintentable ? "" : "none";
   const adv = (guardado && guardado.advertencias) || [];
   document.getElementById("doneAdvertencia").textContent = adv.length
-    ? "Aviso: " + adv.map(a => `el RUT de ${etiquetaFinal(fichas, a.orden)} ya figura en la ficha ${a.folio_existente} (otra solicitud)`).join("; ") + ". Revisa que no sea un duplicado."
+    ? "Aviso: " + adv.map(a => `el RUT de ${etiquetaFinal(fichas, a.orden)} ya figura en la ficha ${fol(a.folio_existente)} (otra solicitud)`).join("; ") + ". Revisa que no sea un duplicado."
     : "";
   cerrar("ovFirma");
   matriculadoPor = "";
@@ -1723,7 +1726,7 @@ function aplicarFiltrosAdmin(){
       if (hasta && fecha > new Date(hasta+"T23:59:59")) return false;
     }
     if (q){
-      const texto = [r.folio, r.estudiante.nombre, r.estudiante.rut, r.apoderado.nombre, r.apoderado.rut, r._solicitud ? r._solicitud.slice(0, 8) : ""].join(" ").toLowerCase();
+      const texto = [r.folio, fol(r.folio), r.estudiante.nombre, r.estudiante.rut, r.apoderado.nombre, r.apoderado.rut, r._solicitud ? r._solicitud.slice(0, 8) : ""].join(" ").toLowerCase();
       if (!texto.includes(q)) return false;
     }
     return true;
@@ -1763,7 +1766,7 @@ function filaMatricula(r){
     boton("Editar matrícula", "✏️", "editarMatricula", [r._key]),
     boton("Eliminar matrícula", "🗑️", "confirmarEliminar", [r._key, r.estudiante.nombre ?? "este estudiante"]));
   return el("tr", {},
-    el("td", { texto: r.folio }), el("td", { texto: r.fechaRegistro }),
+    el("td", { texto: fol(r.folio) }), el("td", { texto: r.fechaRegistro }),
     el("td", {}, el("span", { class: "pill " + tipo, texto: tipo })),
     el("td", { texto: nombre }), el("td", { texto: r.estudiante.rut ?? "—" }),
     el("td", { texto: tipo === "antiguo" ? (r.estudiante.cursoMatricula ?? r.estudiante.cursoAnterior ?? "—") : (r.estudiante.procedencia ?? "—") }),
@@ -1827,7 +1830,7 @@ async function eliminarMatricula(){
 // Filas del Excel principal (también las usa «Copiar tabla»)
 function filasParaExcel(lista){
   return lista.map(r=>({
-    "Ficha": r.folio, "Fecha registro": r.fechaRegistro,
+    "Ficha": fol(r.folio), "Fecha registro": r.fechaRegistro,
     "Tipo estudiante": r.tipo==="nuevo"?"Nuevo":"Antiguo",
     "Nombre estudiante": r.estudiante.nombre, "Nombres estudiante": r.estudiante.nombres || "", "Apellido paterno estudiante": r.estudiante.apellidoPaterno || "", "Apellido materno estudiante": r.estudiante.apellidoMaterno || "", "Nombre social": r.estudiante.nombreSocial || "", "RUT estudiante": r.estudiante.rut,
     "Fecha nacimiento": r.estudiante.fnac, "Dirección": r.estudiante.direccion,
@@ -1870,7 +1873,7 @@ function descargarExcel(){
 let vaciarPendiente = null;     // { claves: [...], cantidad, archivo }
 function nombreArchivoVaciar(lista){
   const n = lista.map(r => Number(r.folio)).filter(x => !isNaN(x));
-  const rango = n.length ? `_folios_${Math.min(...n)}-${Math.max(...n)}` : "";
+  const rango = n.length ? `_folios_${fol(Math.min(...n))}-${fol(Math.max(...n))}` : "";
   const d = new Date(), p = x => String(x).padStart(2, "0");
   return `Matriculas_INCOSAF_2027${rango}_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.xlsx`;
 }
@@ -1891,7 +1894,7 @@ async function descargarYVaciar(){
   try{ sig = await rpc("ver_siguiente_folio", { p_clave: tokenAdmin }); }catch(e){ console.error(e); }
   document.getElementById("vaciarArchivo").textContent = archivo;
   document.getElementById("vaciarCantidad").textContent = String(lista.length);
-  document.getElementById("vaciarSiguiente").textContent = sig ? `La próxima matrícula tendrá el folio N° ${sig}.` : "";
+  document.getElementById("vaciarSiguiente").textContent = sig ? `La próxima matrícula tendrá el folio ${fol(sig)}.` : "";
   document.getElementById("vaciarConfirmar").value = "";
   document.getElementById("vaciarEstado").textContent = "";
   document.getElementById("btnVaciarOk").disabled = false;
@@ -2013,7 +2016,7 @@ function descargarCertificadoPdf(f){
     const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
     const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
     const a = document.createElement("a");
-    a.href = url; a.download = `Certificado de matricula ${f.folio} - ${(f.estudiante.nombre || "").replace(/[^\p{L}\p{N} ]/gu, "")}.pdf`;
+    a.href = url; a.download = `Certificado de matricula ${fol(f.folio)} - ${(f.estudiante.nombre || "").replace(/[^\p{L}\p{N} ]/gu, "")}.pdf`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }catch(e){ console.error(e); aviso("No se pudo generar el certificado", "Intenta de nuevo. Si persiste, recarga la página (Ctrl + F5)."); }
@@ -2031,7 +2034,7 @@ function imprimirFichaMatricula(key){
   document.getElementById("printArea").innerHTML = String(htmlFichaImpresa(f));
   // el nombre del archivo PDF sale del título de la página
   const tituloOriginal = document.title;
-  document.title = ("Ficha " + f.folio + " - " + (f.estudiante.nombre || "")).trim();
+  document.title = ("Ficha " + fol(f.folio) + " - " + (f.estudiante.nombre || "")).trim();
   window.addEventListener("afterprint", () => { document.title = tituloOriginal; }, { once: true });
   window.print();
 }

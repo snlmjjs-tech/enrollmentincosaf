@@ -70,8 +70,8 @@ const sol = (s, c, extra = {}) => ({ token: tokInterna, solicitudId: s.id, certi
   e = entorno(PROPS); s = await crear(3, { nombres: ['Ana TEST Uno', 'Beto TEST Dos', 'Carla TEST Tres'] });
   r = e.post(sol(s, certs(s)));
   ok('3 certificados → UN solo correo (no tres)', r.ok && e.enviados.length === 1 && e.enviados[0].attachments.length === 3, JSON.stringify(r));
-  ok('los 3 PDF son archivos separados con el folio de cada alumno en el nombre', e.enviados[0].attachments.map(a => a.nombre).every((n, i) => n.startsWith(`Certificado_matricula_Ficha_${s.folios[i]}_`)) && new Set(e.enviados[0].attachments.map(a => a.nombre)).size === 3, e.enviados[0].attachments.map(a => a.nombre).join());
-  ok('el asunto identifica las fichas y la cantidad de estudiantes', new RegExp(`Fichas ${s.folios[0]}, ${s.folios[1]} y ${s.folios[2]} \\(3 estudiantes\\)`).test(e.enviados[0].subject), e.enviados[0].subject);
+  ok('los 3 PDF son archivos separados con el folio de cada alumno en el nombre', e.enviados[0].attachments.map(a => a.nombre).every((n, i) => n.startsWith(`Certificado_matricula_Ficha_A${s.folios[i]}_`)) && new Set(e.enviados[0].attachments.map(a => a.nombre)).size === 3, e.enviados[0].attachments.map(a => a.nombre).join());
+  ok('el asunto identifica las fichas y la cantidad de estudiantes', new RegExp(`Fichas A${s.folios[0]}, A${s.folios[1]} y A${s.folios[2]} \\(3 estudiantes\\)`).test(e.enviados[0].subject), e.enviados[0].subject);
   ok('el cuerpo nombra a los 3 estudiantes y la solicitud', ['Ana TEST Uno', 'Beto TEST Dos', 'Carla TEST Tres'].every(n => e.enviados[0].body.includes(n)) && e.enviados[0].body.includes(s.id.substring(0, 8).toUpperCase()));
   ok('el cuerpo indica la condición y el curso/procedencia de cada alumno (de la base)', e.enviados[0].body.includes('Estudiante antiguo') && e.enviados[0].body.includes('Estudiante nuevo') && e.enviados[0].body.includes('2° Medio A') && e.enviados[0].body.includes('Colegio TEST'));
   ok('el correo incluye el enlace al Reglamento Interno', e.enviados[0].body.includes('https://instituto-comercial.github.io/REGLAMENTOINTERNO/'));
@@ -224,7 +224,7 @@ const sol = (s, c, extra = {}) => ({ token: tokInterna, solicitudId: s.id, certi
   await db.admin(`update public.matriculas set datos = jsonb_set(datos, '{estudiante,nombre}', to_jsonb($1::text)) where solicitud_id=$2`, ['Ana <img src=x onerror=alert(1)> Ñandú', s.id]);
   r = e.post(sol(s, certs(s)));
   ok('los < > de los nombres se eliminan y el correo va en texto plano', r.ok && !/[<>]/.test(e.enviados[0].body) && /Ana img src=x onerror=alert\(1\) Ñandú/.test(e.enviados[0].body));
-  ok('el nombre del archivo adjunto es seguro (solo letras, números y guiones bajos)', /^Certificado_matricula_Ficha_\d+_[A-Za-z0-9_]+\.pdf$/.test(e.enviados[0].attachments[0].nombre), e.enviados[0].attachments[0].nombre);
+  ok('el nombre del archivo adjunto es seguro (solo letras, números y guiones bajos)', /^Certificado_matricula_Ficha_A\d+_[A-Za-z0-9_]+\.pdf$/.test(e.enviados[0].attachments[0].nombre), e.enviados[0].attachments[0].nombre);
   ok('doGet no revela datos sensibles', JSON.parse(e.ctx.doGet().getContent()).servicio === 'certificados de matrícula');
 
   sync.cerrar(); await db.cerrar();

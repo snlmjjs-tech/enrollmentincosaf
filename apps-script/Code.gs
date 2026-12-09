@@ -91,11 +91,12 @@ function doPost(e) {
       for (var i = 0; i < r.estudiantes.length; i++) {
         var est = r.estudiantes[i];
         var folio = limpiar_(String(est.folio), 9);
-        var nombreArchivo = 'Certificado_matricula_Ficha_' + folio + '_' + slug_(est.nombre) + '.pdf';
+        var folioMostrar = 'A' + folio;
+        var nombreArchivo = 'Certificado_matricula_Ficha_' + folioMostrar + '_' + slug_(est.nombre) + '.pdf';
         adjuntos.push(Utilities.newBlob(Utilities.base64Decode(v.porFolio[folio]), 'application/pdf', nombreArchivo));
-        folios.push(folio);
+        folios.push(folioMostrar);
         lineas.push((i + 1) + '. ' + limpiar_(est.nombre, 200) + (est.rut ? ' (RUT ' + limpiar_(est.rut, 20) + ')' : '') + '\n' +
-          '   Ficha: ' + folio + ' · ' + (est.tipo === 'antiguo' ? 'Estudiante antiguo' : 'Estudiante nuevo') +
+          '   Ficha: ' + folioMostrar + ' · ' + (est.tipo === 'antiguo' ? 'Estudiante antiguo' : 'Estudiante nuevo') +
           (est.tipo === 'nuevo' && est.procedencia ? ' · Colegio de procedencia: ' + limpiar_(est.procedencia, 200) : '') +
           (est.cursoMatricula ? ' · Curso 2027: ' + limpiar_(est.cursoMatricula, 200) : '') + '\n' +
           '   Certificado adjunto: ' + nombreArchivo);
