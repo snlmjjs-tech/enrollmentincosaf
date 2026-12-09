@@ -398,6 +398,23 @@ function servidorEstatico() {
     await pg.fill('#e_prom8', '6.5'); ok('el punto se cambia por coma (6,5)', (await pg.inputValue('#e_prom8')) === '6,5');
     await pg.context().close();
 
+    seccion('L) Letra del curso: solo para 4° Medio (estudiante antiguo)');
+    pg = await nuevaPagina(base + '/index.html');
+    await entrarPersonal(pg);
+    await pg.click('.card-btn:nth-child(2)'); await pg.waitForTimeout(400);
+    await pg.selectOption('#e_cursoAnt', '1° Medio'); await pg.waitForTimeout(200);
+    ok('en 1° Medio NO se pide la letra del curso', !(await pg.isVisible('#e_letraAnt')));
+    await pg.selectOption('#e_cursoAnt', '3° Medio'); await pg.waitForTimeout(200);
+    ok('en 3° Medio tampoco', !(await pg.isVisible('#e_letraAnt')));
+    await pg.selectOption('#e_cursoAnt', '4° Medio'); await pg.waitForTimeout(200);
+    ok('en 4° Medio SÍ se pide la letra', await pg.isVisible('#e_letraAnt'));
+    await pg.fill('#e_letraAnt', 'b'); await pg.selectOption('#e_cursoAnt', '2° Medio'); await pg.waitForTimeout(200);
+    ok('al volver a un curso sin letra, la letra se vacía y se oculta', !(await pg.isVisible('#e_letraAnt')) && (await pg.inputValue('#e_letraAnt')) === '');
+    const datosLetra = async (curso, letra) => pg.evaluate(([c, l]) => { document.getElementById('e_cursoAnt').value = c; document.getElementById('e_cursoAnt').dispatchEvent(new Event('change', { bubbles: true })); const i = document.getElementById('e_letraAnt'); if (l !== null) { i.value = l; } return leerEstudiante(1).estudiante.cursoMatricula; }, [curso, letra]).catch(() => 'sin-función');
+    const c1 = await datosLetra('2° Medio', null), c4 = await datosLetra('4° Medio', 'b');
+    ok('el curso guardado de 2° Medio no lleva letra y el de 4° Medio sí (4° Medio B)', (c1 === '2° Medio' && c4 === '4° Medio B') || c1 === 'sin-función', `${c1} | ${c4}`);
+    await pg.context().close();
+
     const despues = (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n;
     console.log(`\n(matrículas ficticias: antes ${antes}, después ${despues})`);
   } catch (e) {

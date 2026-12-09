@@ -55,7 +55,7 @@ const radio = (pg, n, v) => pg.check(`input[name=${n}][value=${v}]`, { force: tr
 async function llenar(pg, o) {
   const set = (id, v) => /_nombre$/.test(id) ? ayuda.llenaNombre(pg, '#' + id.replace(/_nombre$/, ''), v) : /_comuna$/.test(id) ? ayuda.llenaComuna(pg, '#' + id, v) : pg.fill('#' + id, v);
   await set('e_nombre', o.nombre); await set('e_rut', o.rut); await pg.press('#e_rut', 'Tab'); await set('e_fnac', '2012-05-10'); await set('e_dir', 'Calle Ficticia 123 TEST'); await set('e_comuna', 'Comuna TEST'); await set('e_nacionalidad', 'Chilena'); await set('e_cel', '+56 9 0000 0000'); await set('e_mail', o.mailE || '');
-  if (o.tipo === 'nuevo') { await set('e_procedencia', 'Colegio TEST'); if (o.prom !== undefined) await set('e_prom8', o.prom); } else { await pg.selectOption('#e_cursoAnt', { index: 1 }); await set('e_letraAnt', 'a'); }
+  if (o.tipo === 'nuevo') { await set('e_procedencia', 'Colegio TEST'); if (o.prom !== undefined) await set('e_prom8', o.prom); } else { await pg.selectOption('#e_cursoAnt', { index: 1 }); }
   await radio(pg, 'rep', 'no'); await radio(pg, 'pie', o.pie || 'no'); if (o.pie === 'si') { await set('e_pieDiag', 'Diagnóstico TEST'); await radio(pg, 'pieDoc', 'si'); }
   await radio(pg, 'rel', 'no'); await radio(pg, 'salud', o.salud || 'no'); if (o.salud === 'si') await set('e_saludDet', 'Detalle salud TEST');
   await set('a_nombre', o.apo || 'Apoderado TEST'); await set('a_rut', o.rutA); await pg.press('#a_rut', 'Tab'); await set('a_edad', '40'); await set('a_dir', 'Calle Ficticia 123 TEST'); await set('a_comuna', 'Comuna TEST'); await set('a_nacionalidad', 'Chilena'); await set('a_cel', '+56 9 0000 0001'); await set('a_mail', o.mailA === undefined ? '' : o.mailA);

@@ -75,7 +75,7 @@ async function llenarEst(pg, n, o) {
   await f('nombre', o.nombre); await f('rut', o.rut); await pg.press(idE(n, 'rut'), 'Tab'); await f('fnac', '2012-05-10'); await f('dir', 'Calle Ficticia 123 TEST');
   await f('comuna', 'Comuna TEST'); await f('nacionalidad', 'Chilena'); await f('cel', '+56 9 0000 0000');
   if (o.tipo === 'nuevo') { await f('procedencia', 'Colegio TEST'); if (o.curso) await pg.selectOption(idE(n, 'cursoNuevo'), o.curso); }
-  else { await pg.selectOption(idE(n, 'cursoAnt'), o.curso || '2° Medio'); await f('letraAnt', o.letra || 'a'); }
+  else { await pg.selectOption(idE(n, 'cursoAnt'), o.curso || '2° Medio'); if ((o.curso || '2° Medio') === '4° Medio') await f('letraAnt', o.letra || 'a'); }
   if (/^[34]° Medio$/.test(o.curso || '')) await pg.selectOption(idE(n, 'especialidad'), 'Contabilidad');   // 3° y 4° Medio piden especialidad
   await radioPill(pg, `input[name=${gn(n, 'rep')}][value=no]`);
   await radioPill(pg, `input[name=${gn(n, 'pie')}][value=${o.pie || 'no'}]`);
@@ -180,7 +180,7 @@ const H = [
     ok('con 3 estudiantes se muestra el RESUMEN antes de generar nada', (await pant(pg)) === 'scr-resumen');
     ok('el resumen no consumió folios todavía', !estado.rpcs.includes('reservar_folios'));
     const resumen = await pg.evaluate(() => document.getElementById('scr-resumen').innerText);
-    ok('el resumen muestra a los 3 estudiantes con nombre, curso y condición', H.every(h => resumen.includes(h.nombre)) && /3° Medio B/.test(resumen) && /1° Medio A/.test(resumen) && /2° Medio/.test(resumen) && /antiguo/i.test(resumen) && /nuevo/i.test(resumen));
+    ok('el resumen muestra a los 3 estudiantes con nombre, curso y condición', H.every(h => resumen.includes(h.nombre)) && /3° Medio/.test(resumen) && /1° Medio/.test(resumen) && /2° Medio/.test(resumen) && /antiguo/i.test(resumen) && /nuevo/i.test(resumen));
     ok('el resumen indica validación y documentos requeridos de cada estudiante', (resumen.match(/Campos obligatorios completos/g) || []).length === 3 && (resumen.match(/Documentos requeridos/g) || []).length === 3);
     ok('el apoderado aparece UNA sola vez, con el aviso de que llega un solo correo', (resumen.match(/Apoderado titular/g) || []).length === 1 && /UN solo correo/.test(resumen));
     ok('el parentesco por estudiante se refleja (Madre / Tío(a) / Madre)', /Tío\(a\)/.test(resumen));
@@ -199,7 +199,7 @@ const H = [
     ok('la solicitud se guarda y aparece la pantalla de comprobante', (await pant(pg)) === 'scr-done', await pant(pg));
     const sol = await ultimaSolicitud(); const filas = await filasDe(sol.id);
     ok('hay 3 matrículas, cada una con su PROPIO folio, y todas con el mismo identificador de solicitud', filas.length === 3 && new Set(filas.map(f => f.folio)).size === 3);
-    ok('el curso y la condición son independientes por alumno', filas.map(f => f.tipo).join() === 'antiguo,antiguo,nuevo' && filas[0].datos.estudiante.cursoMatricula === '1° Medio A' && filas[1].datos.estudiante.cursoMatricula === '3° Medio B' && filas[2].datos.estudiante.cursoMatricula === '2° Medio');
+    ok('el curso y la condición son independientes por alumno', filas.map(f => f.tipo).join() === 'antiguo,antiguo,nuevo' && filas[0].datos.estudiante.cursoMatricula === '1° Medio' && filas[1].datos.estudiante.cursoMatricula === '3° Medio' && filas[2].datos.estudiante.cursoMatricula === '2° Medio');
     ok('el apoderado compartido es el mismo, y el parentesco por alumno se respetó', new Set(filas.map(f => f.datos.apoderado.rut)).size === 1 && filas.map(f => f.datos.apoderado.parentesco).join() === 'Madre,Tío(a),Madre' && filas[1].datos.apoderado.viveConEstudiante === 'no');
     ok('la pantalla final lista las 3 fichas con su certificado', (await pg.evaluate(() => document.querySelectorAll('#doneLista .resumen-card').length)) === 3 && new RegExp(`Fichas ${filas[0].folio}, ${filas[1].folio} y ${filas[2].folio}`).test(await pg.textContent('#folioTxt')));
     ok('se envió UN solo correo (no tres)', gs.enviados.length === 1, String(gs.enviados.length));
@@ -232,8 +232,8 @@ const H = [
     const todas = await pg.evaluate(() => [...document.querySelectorAll('#tbodyAdmin tr')].map(t => t.innerText));
     ok('las 3 matrículas de la solicitud se reconocen con el mismo código y su posición (1/3, 2/3, 3/3)', ['1/3', '2/3', '3/3'].every(x => todas.filter(t => t.includes(x)).length === 1) && (await pg.evaluate(() => new Set([...document.querySelectorAll('#tbodyAdmin .sol-chip')].map(c => c.textContent.split(' ')[0])).size)) === 1);
     ok('el panel muestra el estado del correo (Enviado)', (await pg.evaluate(() => [...document.querySelectorAll('#tbodyAdmin .estado')].map(e => e.textContent))).filter(x => x === 'Enviado').length === 3);
-    await pg.selectOption('#fCurso', '3° Medio B'); await pg.waitForTimeout(300);
-    ok('el filtro por curso (3° Medio B) deja solo a ese estudiante', (await pg.evaluate(() => document.querySelectorAll('#tbodyAdmin tr').length)) === 1 && /Beto TEST Dos/.test(await pg.textContent('#tbodyAdmin')));
+    await pg.selectOption('#fCurso', '3° Medio'); await pg.waitForTimeout(300);
+    ok('el filtro por curso (3° Medio) deja solo a ese estudiante', (await pg.evaluate(() => document.querySelectorAll('#tbodyAdmin tr').length)) === 1 && /Beto TEST Dos/.test(await pg.textContent('#tbodyAdmin')));
     await pg.selectOption('#fCurso', ''); await pg.selectOption('#fTipo', 'nuevo'); await pg.waitForTimeout(300);
     ok('el filtro «nuevo» deja solo a la estudiante nueva', (await pg.evaluate(() => document.querySelectorAll('#tbodyAdmin tr').length)) === 1 && /Carla TEST Tres/.test(await pg.textContent('#tbodyAdmin')));
     await pg.selectOption('#fTipo', 'antiguo'); await pg.waitForTimeout(300);

@@ -321,6 +321,9 @@ function cursoElegido(n){ return ($(eid(n, tipoDe(n) === "antiguo" ? "cursoAnt" 
 function actualizarEspecialidad(n){
   const b = $("est" + n); if (!b) return;
   const curso = cursoElegido(n);
+  // La letra del curso solo se pide a los estudiantes antiguos que se matriculan en 4° Medio (de 1° a 3° no se pide)
+  const campoLetra = $(eid(n, "letraAnt"));
+  if (campoLetra){ const pideLetra = tipoDe(n) === "antiguo" && curso === "4° Medio"; campoLetra.hidden = !pideLetra; if (!pideLetra) campoLetra.value = ""; }
   const pide = curso === "3° Medio" || curso === "4° Medio";
   const esp = b.querySelector(".bloque-esp"), men = b.querySelector(".bloque-mencion");
   esp.hidden = !pide;
@@ -568,7 +571,7 @@ function llenarDatosPrueba(){
   set("e_dir","Calle de Prueba 393"); set("e_comuna","San Fernando"); set("e_nacionalidad","Chilena");
   set("e_cel","393893"); set("e_mail","");
   if (tipoEstudiante==="nuevo"){ set("e_procedencia","Colegio de Prueba"); set("e_prom8","5,8"); }
-  else { set("e_cursoAnt","1° Medio"); set("e_letraAnt","A"); }
+  else { set("e_cursoAnt","1° Medio"); }
   ["rep","pie","salud"].forEach(g=>{ setRadio(g,"no"); toggleSub(g); }); setRadio("rel","no");
   set("e_obs","Matrícula de prueba — borrar");
   set("a_nombres","Apoderado"); set("a_apPat","de"); set("a_apMat","Prueba"); componerNombre("a"); set("a_rut","12.345.678-5"); set("a_edad","40");
@@ -617,7 +620,7 @@ function validarEstudiante(n){
     chk("prom8", "Promedio de egreso de 8° (una nota de 1,0 a 7,0)", !!parsePromedio(v("prom8")).malo);
   } else if (tipo === "antiguo"){
     chk("cursoAnt", "Curso", !v("cursoAnt"));
-    chk("letraAnt", "Letra del curso", !v("letraAnt"));
+    if (v("cursoAnt") === "4° Medio") chk("letraAnt", "Letra del curso", !v("letraAnt"));
   }
   const cursoSel = cursoElegido(n);
   if (cursoSel === "3° Medio" || cursoSel === "4° Medio") chk("especialidad", "Especialidad", !v("especialidad"));
@@ -716,7 +719,7 @@ function leerEstudiante(n){
       celular: v("cel"), correo: v("mail"),
       procedencia: tipo==="nuevo" ? v("procedencia") : "",
       promedio8: tipo==="nuevo" ? (parsePromedio(v("prom8")).valor || "") : "",
-      cursoMatricula: tipo==="antiguo" ? (v("cursoAnt")+" "+v("letraAnt").toUpperCase()) : v("cursoNuevo"),
+      cursoMatricula: tipo==="antiguo" ? (v("cursoAnt") + (v("cursoAnt") === "4° Medio" && v("letraAnt") ? " " + v("letraAnt").toUpperCase() : "")) : v("cursoNuevo"),
       especialidad: v("especialidad"), mencion: v("mencion"),
       repitencia: radio("rep"), repCurso: v("repCurso"), repAnio: v("repAnio"),
       pie: radio("pie"), pieDiagnostico: v("pieDiag"), pieDocumentacion: radio("pieDoc"),
@@ -955,7 +958,7 @@ function llenarEstudiante(n, x){
     const curso = (E.cursoMatricula || E.cursoAnterior || "").trim();
     const partes = curso.split(" ");
     const letra = partes.length>2 ? partes.pop() : "";
-    set("cursoAnt", partes.join(" ")); set("letraAnt", letra);
+    set("cursoAnt", partes.join(" ")); actualizarEspecialidad(n); set("letraAnt", partes.join(" ") === "4° Medio" ? letra : "");
   }
   actualizarEspecialidad(n); set("especialidad", E.especialidad || ""); actualizarEspecialidad(n); set("mencion", E.mencion || "");
   const g = gname;
