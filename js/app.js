@@ -191,8 +191,8 @@ let nominaDisponible = true;          // pasa a false si la base aún no tiene l
 const nominaBusqueda = {};            // última consulta por estudiante, para no repetirla
 function nominaNombreCompleto(a){ return [a.nombres, a.apellidoPaterno, a.apellidoMaterno].filter(Boolean).join(" "); }
 function nominaLlenarVacio(id, val){
-  const c = $(id); if (!c || !val || String(c.value || "").trim()) return;
-  ponerValor(c, String(val));
+  const c = $(id); if (!c || !val || String(c.value || "").trim().replace(SIN_CEL, "")) return;
+  ponerValor(c, esCampoCelular(c) ? formatearCelular(val) : String(val));
 }
 function nominaAplicar(n, a, pisarNombre){
   const pref = eid(n, "nombre").replace(/_nombre$/, "");
@@ -385,6 +385,7 @@ function crearBloqueEstudiante(n){
   const c = $("est1").cloneNode(true);
   c.id = "est" + n; c.dataset.n = String(n); c.classList.add("est-extra");
   c.querySelectorAll("datalist").forEach(d => d.remove());
+  c.querySelectorAll("input[type=tel]").forEach(t => { t.value = "+569 "; });
   c.querySelectorAll(".solo-primero").forEach(d => d.remove());
   c.querySelectorAll("[id]").forEach(x => { x.id = x.id.replace(/^e_/, `e${n}_`).replace(/^sub_(rep|pie|salud)$/, `sub_$1${n}`); });
   c.querySelectorAll("input[name]").forEach(x => {
@@ -511,6 +512,25 @@ function formatearRut(r){
   const cuerpo = r.slice(0,-1), dv = r.slice(-1);
   return cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g,".") + "-" + dv;
 }
+// Celular: siempre empieza con «+569» y se escribe como +569 1234 5678 (así todos quedan iguales). Solo prefijo = vacío.
+const SIN_CEL = /^\+569\s*$/;
+function formatearCelular(txt){
+  let d = String(txt || "").replace(/\D/g, "");
+  if (d.startsWith("569")) d = d.slice(3);
+  else if (d.startsWith("56")) d = d.slice(2);
+  else if (d.length === 9 && d.startsWith("9")) d = d.slice(1);
+  d = d.slice(0, 8);
+  return "+569 " + d.slice(0, 4) + (d.length > 4 ? " " + d.slice(4) : "");
+}
+const esCampoCelular = x => x && x.tagName === "INPUT" && /(^|_)cel$/.test(x.id || "");
+document.addEventListener("input", ev => { if (esCampoCelular(ev.target)) ev.target.value = formatearCelular(ev.target.value); });
+document.addEventListener("focusin", ev => { if (esCampoCelular(ev.target) && !ev.target.value.trim()) ev.target.value = "+569 "; });
+// Promedio de egreso: se escriben solo los dígitos y la coma aparece sola (70 → 7,0 · 58 → 5,8 · 685 → 6,85)
+function formatearPromedio(txt){
+  const d = String(txt || "").replace(/\D/g, "").slice(0, 3);
+  return d.length < 2 ? d : d[0] + "," + d.slice(1);
+}
+document.addEventListener("input", ev => { if (ev.target && /(^|_)prom8$/.test(ev.target.id || "")) ev.target.value = formatearPromedio(ev.target.value); });
 // Promedio de egreso de 8° básico: opcional; si se escribe debe ser una nota de 1,0 a 7,0 (coma o punto, hasta 2 decimales). Se guarda con coma.
 function parsePromedio(txt){
   const t = String(txt || "").trim().replace(",", ".");
@@ -571,7 +591,7 @@ function marcar(el, malo){ el.classList.toggle("bad", malo); return !malo; }
 
 // Valida los campos del estudiante n; devuelve la lista de campos con problema (y los marca en rojo)
 function validarEstudiante(n){
-  const v = c => $(eid(n, c)).value.trim();
+  const v = c => $(eid(n, c)).value.trim().replace(SIN_CEL, "");
   const malos = [];
   const chk = (campo, etiqueta, malo) => { marcar($(eid(n, campo)), malo); if (malo) malos.push(etiqueta); };
   const grupo = (nombre, etiqueta) => {
@@ -623,7 +643,7 @@ function validarFicha(){
   const problemas = [];
   bloques().forEach(n => { const m = validarEstudiante(n); if (m.length) problemas.push(`${etiquetaEst(n)}: ${m.join(", ")}`); });
 
-  const v = id => document.getElementById(id).value.trim();
+  const v = id => document.getElementById(id).value.trim().replace(SIN_CEL, "");
   const malosA = [];
   const chk = (id, etiqueta, malo, lista) => { marcar(document.getElementById(id), malo); if (malo) lista.push(etiqueta); };
   chk("a_nombres", "Nombres", !v("a_nombres"), malosA);
@@ -682,7 +702,7 @@ function validarFicha(){
 /* ---------- Generar ficha + memos ---------- */
 // Datos de un estudiante (n) tal como se guardan
 function leerEstudiante(n){
-  const v = c => $(eid(n, c)).value.trim();
+  const v = c => $(eid(n, c)).value.trim().replace(SIN_CEL, "");
   const radio = g => document.querySelector(`input[name="${gname(n, g)}"]:checked`)?.value || "";
   const tipo = tipoDe(n);
   return {
@@ -703,14 +723,14 @@ function leerEstudiante(n){
   };
 }
 function leerApoderado(){
-  const v = id => document.getElementById(id).value.trim();
+  const v = id => document.getElementById(id).value.trim().replace(SIN_CEL, "");
   const radio = n => document.querySelector(`input[name="${n}"]:checked`)?.value || "";
   return { nombre: componerNombre("a"), nombres: v("a_nombres"), apellidoPaterno: v("a_apPat"), apellidoMaterno: v("a_apMat"), rut: v("a_rut"), edad: v("a_edad"), direccion: v("a_dir"), comuna: comunaOficial(v("a_comuna")) || v("a_comuna"), nacionalidad: v("a_nacionalidad"), celular: v("a_cel"), correo: v("a_mail"),
     parentesco: v("a_parentesco"), viveConEstudiante: radio("a_vive"), nivelEducacional: v("a_nivel"),
     situacionLaboral: v("a_laboral"), lugarTrabajo: v("a_laboral").startsWith("Trabaja") ? radio("a_lugar") : "" };
 }
 function leerSuplente(){
-  const v = id => document.getElementById(id).value.trim();
+  const v = id => document.getElementById(id).value.trim().replace(SIN_CEL, "");
   const radio = n => document.querySelector(`input[name="${n}"]:checked`)?.value || "";
   return radio("sup")==="si" ? { nombre: componerNombre("s"), nombres: v("s_nombres"), apellidoPaterno: v("s_apPat"), apellidoMaterno: v("s_apMat"), rut: v("s_rut"), edad: v("s_edad"), direccion: v("s_dir"), comuna: comunaOficial(v("s_comuna")) || v("s_comuna"), nacionalidad: v("s_nacionalidad"), celular: v("s_cel"), correo: v("s_mail"), parentesco: v("s_parentesco"), viveConEstudiante: radio("s_vive") } : null;
 }
