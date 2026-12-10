@@ -158,6 +158,7 @@ function servidorEstatico() {
     await pg.click('#btnFinalizar'); await pg.waitForTimeout(500);
     ok('al pulsar «Finalizar» sale primero el recordatorio rojo «RECUERDE GUARDAR LA FICHA» y suena el «ding dong»', await pg.isVisible('#ovRecordatorio') && /RECUERDE GUARDAR LA FICHA/.test(await pg.textContent('#ovRecordatorio')) && (await pg.evaluate(() => window.__ding)) === 1 && (await pantalla(pg)) === 'scr-memos');
     await pg.click('#btnRecordatorioOk'); await pg.waitForTimeout(1800);
+    ok('el recordatorio pide verificar el N° de folio y la pantalla «Matrícula registrada» también muestra el aviso rojo con el folio', /N° \d+/.test(await pg.textContent('#ovRecordatorio')) && (await pantalla(pg)) === 'scr-done' && await pg.isVisible('#doneAlerta') && /RECUERDE GUARDAR LA FICHA/.test(await pg.textContent('#doneAlerta')) && /N° \d+/.test(await pg.textContent('#doneAlertaFolio')));
     ok('la matrícula se finaliza y se muestra el comprobante', (await pantalla(pg)) === 'scr-done', await pantalla(pg));
     const guardada = (await db.admin(`select datos from public.matriculas order by created_at desc limit 1`)).rows[0]?.datos;
     ok('la matrícula quedó guardada en la base', !!guardada && guardada.estudiante.nombre === 'Prueba Matrículas Demo');
