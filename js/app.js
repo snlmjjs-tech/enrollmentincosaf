@@ -1489,7 +1489,10 @@ function dingDong(){
   }catch(e){ /* sin sonido */ }
 }
 // Al pulsar «Finalizar»: primero el recordatorio rojo (con «ding dong»); recién al confirmarlo se finaliza
-function pedirFinalizar(){ abrir("ovRecordatorio"); dingDong(); }
+function pedirFinalizar(){
+  document.getElementById("recFolio").textContent = (fichasActuales || []).map(f => "N° " + f.folio).join(" y ");
+  abrir("ovRecordatorio"); dingDong();
+}
 
 async function finalizarMatricula(){
   if (finalizando) return;                                   // doble clic
@@ -1540,7 +1543,9 @@ function mostrarFinal(resultado, guardado){
     : "";
   cerrar("ovFirma");
   matriculadoPor = "";
+  document.getElementById("doneAlertaFolio").textContent = fichas.map(f => "N° " + f.folio).join(" y ");
   mostrar("scr-done");
+  dingDong();
 }
 function etiquetaFinal(fichas, orden){ const f = fichas[orden - 1]; return f ? f.estudiante.nombre : "un estudiante"; }
 
