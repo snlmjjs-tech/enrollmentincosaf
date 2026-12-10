@@ -365,3 +365,10 @@ ol.compromisos li{margin-bottom:8px}
 .btn-mini:hover{ background:#eef3fb; }
 
 .tabla-control{width:100%;border-collapse:collapse;margin:8px 0;font-size:.9rem}.tabla-control th,.tabla-control td{border-bottom:1px solid var(--line,#ddd);padding:6px 8px;text-align:left}
+
+/* Recordatorio al finalizar (rojo, llama la atención) */
+.modal-alerta{border:4px solid #b3261e;background:#fff1f0;box-shadow:0 0 0 6px rgba(179,38,30,.25)}
+.modal-alerta h3{color:#b3261e;font-size:1.5rem;text-align:center}
+.modal-alerta .alerta-grande{font-size:1.15rem;text-align:center;color:#5c0f0b}
+@media (prefers-reduced-motion:no-preference){.modal-alerta{animation:alertaPulso 1.2s ease-in-out 3}}
+@keyframes alertaPulso{0%,100%{box-shadow:0 0 0 6px rgba(179,38,30,.25)}50%{box-shadow:0 0 0 16px rgba(179,38,30,.45)}}

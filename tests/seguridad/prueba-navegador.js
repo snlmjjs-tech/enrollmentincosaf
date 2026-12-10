@@ -154,7 +154,10 @@ function servidorEstatico() {
     ok('se generan los documentos (pantalla de impresión)', (await pantalla(pg)) === 'scr-memos');
     ok('se arman 6 hojas de impresión (3 autorizaciones, normas, consentimiento de datos y ficha)', (await pg.evaluate(() => document.querySelectorAll('#printArea .print-memo').length)) === 6);
     await pg.evaluate(() => { window.print = () => {}; }); await pg.click('button:has-text("Imprimir documentos")'); await pg.fill('#inMatriculador','Ana Prueba'); await pg.click('button:has-text("Continuar e imprimir")'); await pg.waitForTimeout(700);
-    await pg.click('#btnFinalizar'); await pg.waitForTimeout(1800);
+    await pg.evaluate(() => { window.__ding = 0; const A = window.AudioContext || window.webkitAudioContext; window.AudioContext = window.webkitAudioContext = function () { window.__ding++; const c = new A(); return c; }; });
+    await pg.click('#btnFinalizar'); await pg.waitForTimeout(500);
+    ok('al pulsar «Finalizar» sale primero el recordatorio rojo «RECUERDE GUARDAR LA FICHA» y suena el «ding dong»', await pg.isVisible('#ovRecordatorio') && /RECUERDE GUARDAR LA FICHA/.test(await pg.textContent('#ovRecordatorio')) && (await pg.evaluate(() => window.__ding)) === 1 && (await pantalla(pg)) === 'scr-memos');
+    await pg.click('#btnRecordatorioOk'); await pg.waitForTimeout(1800);
     ok('la matrícula se finaliza y se muestra el comprobante', (await pantalla(pg)) === 'scr-done', await pantalla(pg));
     const guardada = (await db.admin(`select datos from public.matriculas order by created_at desc limit 1`)).rows[0]?.datos;
     ok('la matrícula quedó guardada en la base', !!guardada && guardada.estudiante.nombre === 'Prueba Matrículas Demo');
