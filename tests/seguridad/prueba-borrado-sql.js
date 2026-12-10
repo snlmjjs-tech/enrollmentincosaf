@@ -71,5 +71,24 @@ const BUENA = 'clave-borrar-ficticia';
   msg = ''; try { await db.rpc('control_folios', { p_clave: interna, p_desde: 1 }, IP); } catch (e) { msg = e.message; }
   ok('el personal de mesón no puede ver el control de folios', msg !== '', msg);
 
+  console.log('\n6) Matricular en un folio faltante (migración 015)');
+  const SOL = '22222222-2222-2222-2222-222222222222', SOL2 = '33333333-3333-3333-3333-333333333333';
+  const seq0 = (await db.admin('select last_value::int v from public.folio_2027_seq')).rows[0].v;
+  const r1 = await db.rpc('reservar_folio_faltante', { p_clave: admin, p_solicitud: SOL, p_folio: 6 }, IP);
+  ok('reserva exactamente el folio faltante (6)', JSON.stringify(r1.folios) === '[6]' && r1.repetida === false, JSON.stringify(r1));
+  const r1b = await db.rpc('reservar_folio_faltante', { p_clave: admin, p_solicitud: SOL, p_folio: 6 }, IP);
+  ok('repetir la misma solicitud devuelve el mismo folio (idempotente)', JSON.stringify(r1b.folios) === '[6]' && r1b.repetida === true);
+  ok('no consume números de la secuencia (no crea huecos nuevos)', (await db.admin('select last_value::int v from public.folio_2027_seq')).rows[0].v === seq0);
+  msg = ''; try { await db.rpc('reservar_folio_faltante', { p_clave: admin, p_solicitud: SOL, p_folio: 5 }, IP); } catch (e) { msg = e.message; }
+  ok('una solicitud ya reservada no se puede cambiar a otro folio', /solicitud_invalida/.test(msg), msg);
+  msg = ''; try { await db.rpc('reservar_folio_faltante', { p_clave: admin, p_solicitud: SOL2, p_folio: 2 }, IP); } catch (e) { msg = e.message; }
+  ok('un folio que ya tiene matrícula guardada se rechaza (folio_en_uso)', /folio_en_uso/.test(msg), msg);
+  msg = ''; try { await db.rpc('reservar_folio_faltante', { p_clave: admin, p_solicitud: SOL2, p_folio: 99 }, IP); } catch (e) { msg = e.message; }
+  ok('un folio todavía no entregado se rechaza', /folio_invalido/.test(msg), msg);
+  msg = ''; try { await db.rpc('reservar_folio_faltante', { p_clave: interna, p_solicitud: SOL2, p_folio: 5 }, IP); } catch (e) { msg = e.message; }
+  ok('el personal de mesón no puede usarla (solo encargados)', msg !== '', msg);
+  ok('la acción queda en la auditoría', (await db.admin("select count(*)::int n from public.auditoria where accion = 'reservar_folio_faltante'")).rows[0].n === 1);
+  try { psql(path.join(mig, '015_matricular_en_folio_faltante.sql')); ok('la migración 015 se puede repetir', true); } catch (e) { ok('015 idempotente', false, e.stderr.toString().slice(0, 300)); }
+
   console.log(`\nResultado: ${pasadas} pruebas correctas, ${falladas} fallidas`); process.exit(falladas ? 1 : 0);
 })().catch(e => { console.error('✘ Error inesperado:', e); process.exit(1); });

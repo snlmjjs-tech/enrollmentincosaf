@@ -372,3 +372,6 @@ ol.compromisos li{margin-bottom:8px}
 .modal-alerta .alerta-grande{font-size:1.15rem;text-align:center;color:#5c0f0b}
 @media (prefers-reduced-motion:no-preference){.modal-alerta{animation:alertaPulso 1.2s ease-in-out 3}}
 @keyframes alertaPulso{0%,100%{box-shadow:0 0 0 6px rgba(179,38,30,.25)}50%{box-shadow:0 0 0 16px rgba(179,38,30,.45)}}
+.aviso-folio-faltante{background:#fff3cd;border:2px solid #d4a017;border-radius:10px;padding:10px 14px;margin:0 0 12px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:600}
+.aviso-folio-faltante[hidden]{display:none}
+.tabla-control .btn{padding:4px 10px;font-size:.85rem;white-space:nowrap}
