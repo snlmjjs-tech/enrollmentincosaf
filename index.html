@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#f5f5f7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wdth,wght@75..125,400..800&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=20261226">
+<link rel="stylesheet" href="css/styles.css?v=20261227">
 <script src="vendor/supabase-js-2.118.0.min.js"></script>
 <script src="vendor/xlsx-0.18.5.full.min.js"></script>
 <script src="vendor/qrcode-1.0.0.js"></script>
@@ -607,7 +607,18 @@
     <p><b>El apoderado debe firmar los tres documentos impresos para seguir con el proceso.</b><br><br>La matrícula <b>ya quedó guardada en el sistema</b> al imprimir. Al finalizar se envía el comprobante al correo del apoderado y se libera tu módulo. ¿Finalizar?</p>
     <div class="modal-btns">
       <button class="btn btn-ghost" data-click="cerrar" data-args='["ovFirma"]'>Aún no</button>
-      <button class="btn btn-pri" id="btnFinalizar" data-click="finalizarMatricula">Finalizar ✓</button>
+      <button class="btn btn-pri" id="btnFinalizar" data-click="pedirFinalizar">Finalizar ✓</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ovRecordatorio" role="alertdialog" aria-labelledby="recTitulo">
+  <div class="modal modal-alerta">
+    <h3 id="recTitulo">⚠️ RECUERDE GUARDAR LA FICHA</h3>
+    <p class="alerta-grande">La <b>ficha de antecedentes</b> firmada <b>queda en el colegio</b>.<br>No olvide guardarla antes de atender al siguiente apoderado.</p>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" data-click="cerrar" data-args='["ovRecordatorio"]'>Volver</button>
+      <button class="btn" style="background:var(--error);color:#fff" id="btnRecordatorioOk" data-click="finalizarMatricula">Ya la guardé · Finalizar ✓</button>
     </div>
   </div>
 </div>
@@ -800,7 +811,7 @@
 
 <script src="js/cifrado.js?v=20261121"></script>
 <script src="js/llave-publica.js?v=20261121"></script>
-<script src="js/app.js?v=20261226"></script>
+<script src="js/app.js?v=20261227"></script>
 <script src="js/ui.js?v=20261121"></script>
 </body>
 </html>

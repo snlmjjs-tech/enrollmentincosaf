@@ -94,7 +94,7 @@ const hojas = pg => pg.evaluate(() => document.querySelectorAll('#printArea .pri
 // Solo pulsa «Imprimir documentos» (con el nombre ya puesto) y cuenta cuántas veces se llamó a imprimir
 async function imprimirSolo(pg, esperaMs = 1500) { await pg.evaluate(() => { window.__imp = 0; window.print = () => { window.__imp++; }; imprimirMemos(); document.getElementById('inMatriculador').value='Ana Prueba'; confirmarMatriculador(); }); await pg.waitForTimeout(esperaMs); }
 const reintentarImprimir = async pg => { await pg.evaluate(() => imprimirMemos()); await pg.waitForSelector('#ovFirma.show', { timeout: 15000 }); };
-async function finalizar(pg, esperaMs = 2500) { await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); document.getElementById('inMatriculador').value='Ana Prueba'; confirmarMatriculador(); }); await pg.waitForSelector('#ovFirma.show', { timeout: 15000 }); await pg.click('#btnFinalizar'); await pg.waitForTimeout(esperaMs); }
+async function finalizar(pg, esperaMs = 2500) { await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); document.getElementById('inMatriculador').value='Ana Prueba'; confirmarMatriculador(); }); await pg.waitForSelector('#ovFirma.show', { timeout: 15000 }); await pg.click('#btnFinalizar'); await pg.click('#btnRecordatorioOk'); await pg.waitForTimeout(esperaMs); }
 const filasDe = async sid => (await db.admin('select folio, tipo, orden, datos from public.matriculas where solicitud_id=$1 order by orden', [sid])).rows;
 const ultimaSolicitud = async () => (await db.admin(`select id, correo_estado, correo_intentos from public.solicitudes where estado='guardada' order by creada desc limit 1`)).rows[0];
 const capturar = async (pg, nombre, completa = false) => { if (CAPTURAS) { fs.mkdirSync(CAPTURAS, { recursive: true }); await pg.screenshot({ path: path.join(CAPTURAS, nombre + '.png'), fullPage: completa }); } };
@@ -276,7 +276,7 @@ const H = [
     const antesN = (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n;
     await pg.evaluate(() => { window.print = () => {}; imprimirMemos(); document.getElementById('inMatriculador').value='Ana Prueba'; confirmarMatriculador(); }); await pg.waitForSelector('#ovFirma.show', { timeout: 15000 });
     ok('al imprimir las 2 matrículas ya quedan guardadas (antes de Finalizar)', (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n === antesN + 2);
-    await pg.evaluate(() => { const b = document.getElementById('btnFinalizar'); b.click(); b.click(); b.click(); });   // triple clic inmediato
+    await pg.evaluate(() => { const b = document.getElementById('btnRecordatorioOk'); pedirFinalizar(); b.click(); b.click(); b.click(); });   // triple clic inmediato
     await pg.waitForTimeout(3500);
     ok('doble/triple clic en «Finalizar»: se guardan solo 2 matrículas (no 6) y sale UN correo', (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n === antesN + 2 && gs.enviados.length === 1, `${(await db.admin('select count(*)::int n from public.matriculas')).rows[0].n - antesN} filas, ${gs.enviados.length} correos`);
     await pg.context().close();
@@ -285,7 +285,7 @@ const H = [
     pg = await nuevaSolicitud(); const antes2 = (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n;
     estado.fallarGuardarUnaVez = true; await imprimirSolo(pg, 1500);
     ok('error de red al guardar: se avisa, NO se guarda nada y NO se imprime', /NO se imprimió/i.test(await pg.textContent('#avisoTitulo')) && (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n === antes2 && (await pant(pg)) === 'scr-memos' && (await pg.evaluate(() => window.__imp)) === 0);
-    await cerrarAviso(pg); await reintentarImprimir(pg); await pg.click('#btnFinalizar'); await pg.waitForTimeout(3000);
+    await cerrarAviso(pg); await reintentarImprimir(pg); await pg.click('#btnFinalizar'); await pg.click('#btnRecordatorioOk'); await pg.waitForTimeout(3000);
     ok('al reintentar se guardan las 2 matrículas y sale UN correo', (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n === antes2 + 2 && gs.enviados.length === 1 && (await pant(pg)) === 'scr-done');
     await pg.context().close();
     // 6c. Se guardó, pero la respuesta se perdió (el caso más peligroso para duplicar)
@@ -293,7 +293,7 @@ const H = [
     pg = await nuevaSolicitud(); const antes3 = (await db.admin('select count(*)::int n, max(folio)::int f from public.matriculas')).rows[0];
     estado.perderRespuestaGuardar = true; await imprimirSolo(pg, 1500);
     ok('la respuesta se perdió pero la base SÍ guardó las 2 matrículas (y no se imprimió)', (await db.admin('select count(*)::int n from public.matriculas')).rows[0].n === antes3.n + 2 && (await pant(pg)) === 'scr-memos' && (await pg.evaluate(() => window.__imp)) === 0);
-    await cerrarAviso(pg); await reintentarImprimir(pg); await pg.click('#btnFinalizar'); await pg.waitForTimeout(3000);
+    await cerrarAviso(pg); await reintentarImprimir(pg); await pg.click('#btnFinalizar'); await pg.click('#btnRecordatorioOk'); await pg.waitForTimeout(3000);
     const despues3 = (await db.admin('select count(*)::int n, max(folio)::int f from public.matriculas')).rows[0];
     ok('el reintento NO duplica matrículas ni folios y el correo sale una sola vez', despues3.n === antes3.n + 2 && despues3.f === antes3.f + 2 && gs.enviados.length === 1 && (await pant(pg)) === 'scr-done', JSON.stringify({ antes3, despues3, correos: gs.enviados.length }));
     await pg.context().close();

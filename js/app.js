@@ -1466,8 +1466,26 @@ async function guardarSolicitudActual(){
   return guardado;
 }
 
+// «Ding dong» sin voz (dos notas) para llamar la atención; si el navegador no permite audio, simplemente no suena
+function dingDong(){
+  try{
+    const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+    const ctx = new Ctx(), t0 = ctx.currentTime;
+    [[659.25, 0], [523.25, 0.55]].forEach(([f, d]) => {       // mi y do: «ding… dong»
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.5, t0 + d + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 1.2);
+      o.connect(g); g.connect(ctx.destination); o.start(t0 + d); o.stop(t0 + d + 1.25);
+    });
+    setTimeout(() => { try{ ctx.close(); }catch(e){} }, 2200);
+  }catch(e){ /* sin sonido */ }
+}
+// Al pulsar «Finalizar»: primero el recordatorio rojo (con «ding dong»); recién al confirmarlo se finaliza
+function pedirFinalizar(){ abrir("ovRecordatorio"); dingDong(); }
+
 async function finalizarMatricula(){
   if (finalizando) return;                                   // doble clic
+  cerrar("ovRecordatorio");
   const btn = document.getElementById("btnFinalizar");
   finalizando = true; btn.disabled = true; btn.textContent = "Guardando…";
   try{
@@ -2278,7 +2296,7 @@ if (MODO_APODERADO){
    Los elementos declaran su acción con data-click / data-change / data-input (+ data-args en JSON).
    Solo se pueden invocar las funciones de esta lista. */
 const ACCIONES = {
-  abrirCargarCodigo, abrirContadorFolio, volverALaFicha, abrirControlFolios, actualizarLugarTrabajo, aplicarFiltrosAdmin, cargarPrematricula, cerrar, cerrarAcceso,
+  abrirCargarCodigo, abrirContadorFolio, volverALaFicha, pedirFinalizar, abrirControlFolios, actualizarLugarTrabajo, aplicarFiltrosAdmin, cargarPrematricula, cerrar, cerrarAcceso,
   copiarLinkApoderado, descargarYVaciar, confirmarVaciar, descargarExcel, descargarExcelLibro, eliminarMatricula, finalizarMatricula, guardarContadorFolio,
   guardarFolioFicha, certificadoPdfFinal, certificadoPdfFicha, imprimirMemos, confirmarMatriculador, iniciarFicha, limpiarFiltrosAdmin, mostrar, mostrarQR, nuevaMatricula, pedirClaveAdmin,
   toggleSub, validarClave, volverInicio, alternarClave, verPrivacidad,
