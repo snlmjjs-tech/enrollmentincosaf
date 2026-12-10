@@ -110,7 +110,7 @@ const H = [
 ];
 
 (async () => {
-  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql', 'supabase/migraciones/013_clave_para_eliminar.sql', 'supabase/migraciones/014_control_folios.sql']) execFileSync('psql', ['-h', '127.0.0.1', '-p', PUERTO, '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
+  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql', 'supabase/migraciones/013_clave_para_eliminar.sql', 'supabase/migraciones/014_control_folios.sql', 'supabase/migraciones/015_matricular_en_folio_faltante.sql']) execFileSync('psql', ['-h', '127.0.0.1', '-p', PUERTO, '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
   await db.admin(`update public.config set clave_borrar_hash = extensions.crypt('clave-borrar-ficticia', extensions.gen_salt('bf')); update public.config set modo_transicion=false; update public.config set clave_script_hash = extensions.crypt('${SECRETO}', extensions.gen_salt('bf')) where id; delete from public.intentos; delete from public.sesiones`);
   await db.admin(`delete from public.matriculas; delete from public.solicitudes; delete from public.prematriculas`);   // base local desechable: arranca vacía
   const srv = await servir(); base = `http://127.0.0.1:${srv.address().port}`; navegador = await ayuda.sinMayusculas(await chromium.launch());

@@ -104,6 +104,7 @@ const MAX_TOTAL_BASE64 = 1000000;    // suma de los certificados de una solicitu
 let tipoEstudiante = "nuevo";       // condición (nuevo / antiguo) del estudiante 1
 let fichaActual = null;             // = fichasActuales[0] (se mantiene por compatibilidad)
 let fichasActuales = [];            // una ficha por estudiante de la solicitud en curso
+let folioFaltante = null;           // N° de ficha faltante que se está completando desde «Control de folios» (solo 1 estudiante)
 let solicitudActual = null;         // { id, cantidad, folios, guardada }: el id permite reintentar sin duplicar
 let solicitudGuardada = null;       // { id, fichas } tras guardar (para reintentar el correo)
 let solicitudPendiente = null;      // datos de la solicitud mientras se muestra el resumen
@@ -863,7 +864,13 @@ async function prepararDocumentos(sol, boton){
     if (!solicitudActual || solicitudActual.cantidad !== n || solicitudActual.guardada){
       solicitudActual = { id: nuevoUuid(), cantidad: n, folios: null, guardada: false };
     }
-    const r = await rpc("reservar_folios", { p_clave: tokenInterno, p_solicitud: solicitudActual.id, p_cantidad: n });
+    if (folioFaltante && n !== 1){
+      aviso("Un solo estudiante", `El N° ${folioFaltante} es de UNA ficha. Deja un solo estudiante en esta solicitud, o cancela el N° faltante (botón rojo arriba) para matricular de forma normal.`);
+      return;
+    }
+    const r = folioFaltante
+      ? await rpc("reservar_folio_faltante", { p_clave: tokenAdmin, p_solicitud: solicitudActual.id, p_folio: folioFaltante })
+      : await rpc("reservar_folios", { p_clave: tokenInterno, p_solicitud: solicitudActual.id, p_cantidad: n });
     solicitudActual.folios = r.folios;
     const fecha = new Date().toLocaleString("es-CL");
     fichasActuales = fichasDeSolicitud(sol).map((f, i) => ({ folio: String(r.folios[i]), fechaRegistro: fecha, ...f }));
@@ -1460,6 +1467,7 @@ async function guardarSolicitudActual(){
     ? await rpc("guardar_solicitud_cifrada", { p_clave: tokenInterno, p_solicitud: solicitudActual.id, p_matriculas: await matriculasCifradas(solicitudActual, aGuardar), p_paquete: paqueteCorreo(fichasActuales) })
     : await rpc("guardar_solicitud", { p_clave: tokenInterno, p_solicitud: solicitudActual.id, p_fichas: aGuardar });
   solicitudActual.guardada = true; solicitudActual.resultadoGuardado = guardado;
+  if (folioFaltante){ folioFaltante = null; pintarFolioFaltante(); }       // el N° faltante ya quedó ocupado
   const cuando = new Date().toLocaleString("es-CL");
   fichasActuales.forEach(f => { f.registradaEn = cuando; });          // la ficha impresa dice «Registrada en el sistema el…»
   solicitudGuardada = { id: solicitudActual.id, fichas: fichasActuales.slice(), cifrada: cifrar };
@@ -2153,6 +2161,24 @@ window.addEventListener("beforeunload", e => {
   if (pantalla && pantalla.classList.contains("active")){ e.preventDefault(); e.returnValue = ""; }
 });
 
+/* ---------- Completar un N° de ficha faltante (el papel existe, el sistema no lo guardó) ---------- */
+function pintarFolioFaltante(){
+  document.querySelectorAll(".aviso-folio-faltante").forEach(c => {
+    c.hidden = !folioFaltante;
+    c.replaceChildren(...(folioFaltante ? [
+      el("span", { texto: `Estás ingresando a un estudiante en el N° de ficha ${folioFaltante} (faltante en el sistema). Solo si existe la ficha en papel con ese número.` }),
+      el("button", { class: "btn btn-ghost", type: "button", texto: "Cancelar N° " + folioFaltante, datos: { click: "cancelarFolioFaltante" } })] : []));
+  });
+}
+function matricularEnFolio(n){
+  if (!tokenAdmin){ aviso("Sesión del panel vencida", "Vuelve a entrar al panel de encargados e inténtalo de nuevo."); return; }
+  folioFaltante = Number(n);
+  cerrar("ovControlFolios");
+  pintarFolioFaltante();
+  mostrar("scr-home");
+}
+function cancelarFolioFaltante(){ folioFaltante = null; pintarFolioFaltante(); }
+
 /* ---------- Control de folios (panel de encargados) ---------- */
 async function abrirControlFolios(){
   const cuerpo = document.getElementById("controlFoliosCuerpo");
@@ -2168,9 +2194,10 @@ async function abrirControlFolios(){
     cuerpo.replaceChildren(
       el("p", { texto: `Folios revisados: del ${r.desde} al ${r.ultimo} (último número entregado). ` + (huecos.length ? `Faltan ${huecos.length} en el sistema:` : "No falta ninguno: todos tienen su matrícula guardada ✓") }),
       ...(huecos.length ? [el("table", { class: "tabla-control" },
-        el("thead", {}, el("tr", {}, el("th", { texto: "Folio" }), el("th", { texto: "Qué pasó" }), el("th", { texto: "Cuándo" }))),
-        el("tbody", {}, ...huecos.map(x => el("tr", {}, el("td", { texto: String(x.folio) }), el("td", { texto: ROT[x.estado] || x.estado }), el("td", { texto: x.estado === "sin_registro" ? "—" : hora(x.momento) })))))] : []),
-      el("p", { class: "hint", texto: "Compara esta lista con los papeles del día: si hay papel con uno de estos folios, esa matrícula debe ingresarse en el sistema." }));
+        el("thead", {}, el("tr", {}, el("th", { texto: "Folio" }), el("th", { texto: "Qué pasó" }), el("th", { texto: "Cuándo" }), el("th", { texto: "" }))),
+        el("tbody", {}, ...huecos.map(x => el("tr", {}, el("td", { texto: String(x.folio) }), el("td", { texto: ROT[x.estado] || x.estado }), el("td", { texto: x.estado === "sin_registro" ? "—" : hora(x.momento) }),
+          el("td", {}, el("button", { class: "btn btn-ghost", type: "button", texto: "➕ Agregar alumno", datos: { click: "matricularEnFolio", args: JSON.stringify([x.folio]) } }))))))] : []),
+      el("p", { class: "hint", texto: "Compara esta lista con los papeles del día. SOLO si existe la ficha en papel de ese número y el sistema no la tiene, usa «Agregar alumno»: se abre la ficha para ingresar a ese estudiante con ESE número." }));
   }catch(e){
     cuerpo.replaceChildren(el("p", { texto: "No se pudo cargar el control de folios. " + (e.message || "") }));
   }
@@ -2296,7 +2323,7 @@ if (MODO_APODERADO){
    Los elementos declaran su acción con data-click / data-change / data-input (+ data-args en JSON).
    Solo se pueden invocar las funciones de esta lista. */
 const ACCIONES = {
-  abrirCargarCodigo, abrirContadorFolio, volverALaFicha, pedirFinalizar, abrirControlFolios, actualizarLugarTrabajo, aplicarFiltrosAdmin, cargarPrematricula, cerrar, cerrarAcceso,
+  abrirCargarCodigo, abrirContadorFolio, volverALaFicha, pedirFinalizar, abrirControlFolios, matricularEnFolio, cancelarFolioFaltante, actualizarLugarTrabajo, aplicarFiltrosAdmin, cargarPrematricula, cerrar, cerrarAcceso,
   copiarLinkApoderado, descargarYVaciar, confirmarVaciar, descargarExcel, descargarExcelLibro, eliminarMatricula, finalizarMatricula, guardarContadorFolio,
   guardarFolioFicha, certificadoPdfFinal, certificadoPdfFicha, imprimirMemos, confirmarMatriculador, iniciarFicha, limpiarFiltrosAdmin, mostrar, mostrarQR, nuevaMatricula, pedirClaveAdmin,
   toggleSub, validarClave, volverInicio, alternarClave, verPrivacidad,

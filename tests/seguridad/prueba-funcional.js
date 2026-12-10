@@ -70,7 +70,7 @@ const hayPdftotext = (() => { try { execFileSync('pdftotext', ['-v'], { stdio: '
 const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incosaf-pdf-')); const f = path.join(d, 'c.pdf'); fs.writeFileSync(f, buf); try { return execFileSync('pdftotext', ['-layout', f, '-']).toString(); } finally { fs.rmSync(d, { recursive: true, force: true }); } };
 
 (async () => {
-  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql', 'supabase/migraciones/013_clave_para_eliminar.sql', 'supabase/migraciones/014_control_folios.sql']) execFileSync('psql', ['-h', '127.0.0.1', '-p', PUERTO, '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
+  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql', 'supabase/migraciones/013_clave_para_eliminar.sql', 'supabase/migraciones/014_control_folios.sql', 'supabase/migraciones/015_matricular_en_folio_faltante.sql']) execFileSync('psql', ['-h', '127.0.0.1', '-p', PUERTO, '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
   await db.admin(`update public.config set clave_borrar_hash = extensions.crypt('clave-borrar-ficticia', extensions.gen_salt('bf')); update public.config set modo_transicion=false; update public.config set clave_script_hash = extensions.crypt('${SECRETO}', extensions.gen_salt('bf')) where id; delete from public.intentos; delete from public.sesiones; delete from public.matriculas; delete from public.solicitudes; delete from public.prematriculas`);
   navegador = await ayuda.sinMayusculas(await chromium.launch()); const sRama = await servir(RAIZ), base = `http://127.0.0.1:${sRama.address().port}`;
   gs = crearEntorno({ codigo: CODIGO, props: PROPS, sync });
@@ -261,6 +261,21 @@ const textoPdf = buf => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'incos
     ok('con la clave correcta se elimina y queda en la auditoría', (await db.admin(`select count(*)::int c from public.auditoria where accion = 'eliminar_matricula'`)).rows[0].c >= 1);
     const quedan = (await db.admin(`select datos->'estudiante'->>'nombre' n from public.matriculas order by 1`)).rows.map(r => r.n);
     ok('se eliminó SOLO «TEST Dos»; «TEST Uno» sigue', quedan.length === 1 && quedan[0] === 'Estudiante TEST Uno', JSON.stringify(quedan));
+    // --- Agregar un alumno a un N° de ficha faltante (la ficha en papel existe y el sistema no la guardó) ---
+    await db.admin("select setval('public.folio_2027_seq', 779)");
+    await pg.click('button[data-click="abrirControlFolios"]'); await pg.waitForTimeout(900);
+    const botonesHueco = await pg.locator('#controlFoliosCuerpo button[data-click="matricularEnFolio"]').count();
+    ok('«Control de folios» ofrece «Agregar alumno» en cada folio faltante (778 y 779)', botonesHueco === 2 && /778/.test(await pg.textContent('#controlFoliosCuerpo')), String(botonesHueco));
+    await pg.locator('#controlFoliosCuerpo button[data-click="matricularEnFolio"]').first().click(); await pg.waitForTimeout(500);
+    ok('al pulsarlo vuelve al inicio con el aviso «N° de ficha 778»', (await pant(pg)) === 'scr-home' && /778/.test(await pg.textContent('#scr-home .aviso-folio-faltante')) && await pg.isVisible('#scr-home .aviso-folio-faltante'));
+    await pg.evaluate(() => iniciarFicha('nuevo'));
+    ok('el aviso del N° faltante también se ve en la ficha', await pg.isVisible('#scr-form .aviso-folio-faltante'));
+    await llenar(pg, { tipo: 'nuevo', nombre: 'Estudiante TEST Hueco', rut: rut(77777777), rutA: R2 }); await enviar(pg);
+    ok('los documentos salen con el N° de ficha 778 (no con el siguiente de la secuencia)', (await pant(pg)) === 'scr-memos' && (await pg.evaluate(() => fichasActuales[0].folio)) === '778', await pant(pg));
+    await finalizar(pg);
+    ok('la matrícula quedó guardada con el folio 778', (await db.admin(`select count(*)::int n from public.matriculas where folio = 778 and datos->'estudiante'->>'nombre' = 'Estudiante TEST Hueco'`)).rows[0].n === 1);
+    ok('no se consumió ningún número de la secuencia ni queda el aviso', (await db.admin('select last_value::int v from public.folio_2027_seq')).rows[0].v === 779 && !(await pg.evaluate(() => folioFaltante)));
+    await db.admin(`delete from public.matriculas where folio = 778`);
     ok('el panel no produjo errores', pg.errores.length === 0, pg.errores.join('|'));
     await pg.context().close();
 
