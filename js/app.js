@@ -104,6 +104,7 @@ const MAX_TOTAL_BASE64 = 1000000;    // suma de los certificados de una solicitu
 let tipoEstudiante = "nuevo";       // condición (nuevo / antiguo) del estudiante 1
 let fichaActual = null;             // = fichasActuales[0] (se mantiene por compatibilidad)
 let fichasActuales = [];            // una ficha por estudiante de la solicitud en curso
+let boxPorTerminar = false;         // matrícula finalizada cuyo módulo aún no se libera (se libera al volver al menú principal)
 let folioFaltante = null;           // N° de ficha faltante que se está completando desde «Control de folios» (solo 1 estudiante)
 let solicitudActual = null;         // { id, cantidad, folios, guardada }: el id permite reintentar sin duplicar
 let solicitudGuardada = null;       // { id, fichas } tras guardar (para reintentar el correo)
@@ -275,6 +276,8 @@ function mostrar(id){
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
   window.scrollTo({top:0});
+  // Matrícula finalizada: el módulo queda DISPONIBLE solo cuando el funcionario vuelve al menú principal
+  if (id === "scr-home" && boxPorTerminar){ boxPorTerminar = false; boxTerminarMatricula().then(() => refrescarBox()); }
 }
 function cerrar(id){ document.getElementById(id).classList.remove("show"); if (id === "ovClave") ponerVistaClave("inputClave", false); }
 function abrir(id){ document.getElementById(id).classList.add("show"); }
@@ -1501,7 +1504,7 @@ async function finalizarMatricula(){
   finalizando = true; btn.disabled = true; btn.textContent = "Guardando…";
   try{
     const guardado = await guardarSolicitudActual();          // normalmente ya se guardó al imprimir
-    if (!solicitudActual.boxAvisado){ solicitudActual.boxAvisado = true; boxTerminarMatricula(); }   // una sola vez: turno atendido, box DISPONIBLE y siguiente número
+    if (!solicitudActual.boxAvisado){ solicitudActual.boxAvisado = true; boxPorTerminar = true; }   // el box pasa a DISPONIBLE (y recibe el siguiente número) recién al volver al menú principal
 
     // Si venía de una pre-matrícula, eliminarla (el código ya se usó)
     if (codigoPreCargado){
@@ -2269,7 +2272,7 @@ function marcarBox(disponible){ boxMarcarUso(); return llamarBox("marcar_box", {
 function accionBox(cual){ return llamarBox({ rellamar: "box_rellamar", ausente: "box_ausente", terminar: "box_terminar" }[cual]); }
 // Se llaman desde el flujo de matrícula; si el funcionario no usa los turnos, no hacen nada y nunca interrumpen la matrícula
 function boxEmpezarMatricula(){ if (tokenInterno && boxEnUso()) rpc("box_matriculando", { p_clave: tokenInterno, p_box: boxNumero() }).catch(e => console.error(e)); }
-function boxTerminarMatricula(){ if (tokenInterno && boxEnUso()) rpc("box_terminar", { p_clave: tokenInterno, p_box: boxNumero() }).catch(e => console.error(e)); }
+function boxTerminarMatricula(){ return (tokenInterno && boxEnUso()) ? rpc("box_terminar", { p_clave: tokenInterno, p_box: boxNumero() }).catch(e => console.error(e)) : Promise.resolve(); }
 setInterval(refrescarBox, 3000);
 pintarBox(null);
 
