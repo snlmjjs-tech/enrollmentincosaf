@@ -2274,6 +2274,18 @@ function accionBox(cual){ return llamarBox({ rellamar: "box_rellamar", ausente: 
 function boxEmpezarMatricula(){ if (tokenInterno && boxEnUso()) rpc("box_matriculando", { p_clave: tokenInterno, p_box: boxNumero() }).catch(e => console.error(e)); }
 function boxTerminarMatricula(){ return (tokenInterno && boxEnUso()) ? rpc("box_terminar", { p_clave: tokenInterno, p_box: boxNumero() }).catch(e => console.error(e)) : Promise.resolve(); }
 setInterval(refrescarBox, 3000);
+// Al volver a esta pestaña se actualiza al tiro el estado del módulo (en segundo plano el navegador frena el reloj)
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refrescarBox(); });
+// Si se cierra la pestaña con la matrícula ya finalizada y sin volver al menú, el módulo se libera igual (petición que sobrevive al cierre)
+window.addEventListener("pagehide", () => {
+  if (!boxPorTerminar || !tokenInterno || !boxEnUso()) return;
+  boxPorTerminar = false;
+  try{
+    fetch(SUPABASE_URL + "/rest/v1/rpc/box_terminar", { method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
+      body: JSON.stringify({ p_clave: tokenInterno, p_box: boxNumero() }) }).catch(() => {});
+  }catch(e){ /* sin conexión: queda como estaba */ }
+});
 pintarBox(null);
 
 /* ---------- Acceso del personal (clave interna → token de sesión) ---------- */
