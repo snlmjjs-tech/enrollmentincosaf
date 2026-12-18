@@ -90,5 +90,21 @@ const BUENA = 'clave-borrar-ficticia';
   ok('la acción queda en la auditoría', (await db.admin("select count(*)::int n from public.auditoria where accion = 'reservar_folio_faltante'")).rows[0].n === 1);
   try { psql(path.join(mig, '015_matricular_en_folio_faltante.sql')); ok('la migración 015 se puede repetir', true); } catch (e) { ok('015 idempotente', false, e.stderr.toString().slice(0, 300)); }
 
+  console.log('\n7) Habilitar el reenvío de un correo ya enviado (migración 016)');
+  const SOLR = '44444444-4444-4444-4444-444444444444';
+  await db.admin("insert into public.solicitudes (id, cantidad, folios, estado, correo_estado, correo_intentos) values ($1, 1, array[2], 'guardada', 'enviado', 6)", [SOLR]);
+  await db.rpc('habilitar_reenvio', { p_clave: admin, p_solicitud: SOLR }, IP);
+  const sr = (await db.admin('select correo_estado, correo_intentos from public.solicitudes where id = $1', [SOLR])).rows[0];
+  ok('el correo «enviado» vuelve a «pendiente» y se reinician los intentos', sr.correo_estado === 'pendiente' && sr.correo_intentos === 0, JSON.stringify(sr));
+  ok('queda en la auditoría', (await db.admin("select count(*)::int n from public.auditoria where accion = 'habilitar_reenvio'")).rows[0].n === 1);
+  msg = ''; try { await db.rpc('habilitar_reenvio', { p_clave: interna, p_solicitud: SOLR }, IP); } catch (e) { msg = e.message; }
+  ok('el personal de mesón no puede habilitar reenvíos (solo encargados)', msg !== '', msg);
+  msg = ''; try { await db.rpc('habilitar_reenvio', { p_clave: admin, p_solicitud: '55555555-5555-5555-5555-555555555555' }, IP); } catch (e) { msg = e.message; }
+  ok('una solicitud que no existe se rechaza', /solicitud_invalida/.test(msg), msg);
+  await db.admin("update public.solicitudes set estado = 'reservada' where id = $1", [SOLR]);
+  msg = ''; try { await db.rpc('habilitar_reenvio', { p_clave: admin, p_solicitud: SOLR }, IP); } catch (e) { msg = e.message; }
+  ok('una solicitud sin guardar se rechaza', /solicitud_invalida/.test(msg), msg);
+  try { psql(path.join(mig, '016_reenviar_correo_enviado.sql')); ok('la migración 016 se puede repetir', true); } catch (e) { ok('016 idempotente', false, e.stderr.toString().slice(0, 300)); }
+
   console.log(`\nResultado: ${pasadas} pruebas correctas, ${falladas} fallidas`); process.exit(falladas ? 1 : 0);
 })().catch(e => { console.error('✘ Error inesperado:', e); process.exit(1); });

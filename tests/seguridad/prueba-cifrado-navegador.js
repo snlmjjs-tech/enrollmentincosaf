@@ -118,7 +118,7 @@ const cuerpo = pg => pg.evaluate(() => document.body.innerText);
 const nFilas = pg => pg.evaluate(() => document.querySelectorAll('#tbodyAdmin tr .acciones').length);
 
 (async () => {
-  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql', 'supabase/migraciones/003_cifrado.sql']) execFileSync('psql', ['-h', '127.0.0.1', '-p', PUERTO, '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
+  for (const sql of ['supabase/schema.sql', 'supabase/migraciones/002_matricula_multiple.sql', 'supabase/migraciones/003_cifrado.sql', 'supabase/migraciones/016_reenviar_correo_enviado.sql']) execFileSync('psql', ['-h', '127.0.0.1', '-p', PUERTO, '-U', 'postgres', '-q', '-v', 'ON_ERROR_STOP=1', '-f', path.join(RAIZ, sql)], { stdio: 'ignore' });
   await db.admin(`update public.config set modo_transicion=false, exigir_cifrado=false; update public.config set clave_script_hash = extensions.crypt('${SECRETO}', extensions.gen_salt('bf')) where id; delete from public.intentos; delete from public.sesiones`);
   await db.admin(`delete from public.matriculas; delete from public.solicitudes; delete from public.prematriculas`);
   const k = await C.crearLlaveColegio(CLAVE_LLAVE); PUBLICA = k.publica; ARCHIVO = k.archivo;
@@ -195,10 +195,21 @@ const nFilas = pg => pg.evaluate(() => document.querySelectorAll('#tbodyAdmin tr
     await db.rpc('guardar_solicitud_cifrada', { p_clave: interna, p_solicitud: sid, p_matriculas: [{ id: mid, folio: rf.folios[0], tipo: 'nuevo', fechaRegistro: fch.fechaRegistro, cifrado: await C.cifrarFicha(fch, PUBLICA, 'matricula:' + mid) }], p_paquete: pq }, { ip: '198.51.100.40' });
     await db.admin('update public.solicitudes set correo_paquete = null, correo_paquete_en = null where id = $1', [sid]);   // como si ya hubieran pasado las 24 h
     await pp.evaluate(() => cargarAdmin()); await pp.waitForTimeout(1200);
-    ok('la solicitud nueva aparece con su correo «Pendiente» y el botón de reenviar', (await pp.locator('#tbodyAdmin .btn-mail').count()) === 1);
-    const antesEnv = gs.enviados.length; await pp.click('#tbodyAdmin .btn-mail'); await pp.waitForTimeout(3000);
+    ok('la solicitud nueva aparece con su correo «Pendiente» y el botón de reenviar', (await pp.locator('#tbodyAdmin .btn-mail[data-click="reenviarCorreo"]').count()) === 1);
+    const antesEnv = gs.enviados.length; await pp.click('#tbodyAdmin .btn-mail[data-click="reenviarCorreo"]'); await pp.waitForTimeout(3000);
     ok('«Reenviar» deja el paquete temporal, envía el correo y lo borra otra vez', gs.enviados.length === antesEnv + 1 && gs.enviados[gs.enviados.length - 1].attachments.length === 1 && /Carla TEST Tres/.test(gs.enviados[gs.enviados.length - 1].body)
       && (await db.admin('select correo_estado, correo_paquete from public.solicitudes where id = $1', [sid])).rows.every(r => r.correo_estado === 'enviado' && r.correo_paquete === null));
+    // correo ya «Enviado»: el panel permite volver a enviarlo (con confirmación) y el Apps Script ya no lo bloquea
+    await pp.evaluate(() => { cerrar('ovAviso'); cargarAdmin(); }); await pp.waitForTimeout(1200);
+    ok('con el correo «Enviado» el panel ofrece «Reenviar»', (await pp.locator(`#tbodyAdmin .btn-mail[data-click="confirmarReenvio"][data-args*="${sid}"]`).count()) === 1);
+    const antesRe = gs.enviados.length;
+    await pp.click(`#tbodyAdmin .btn-mail[data-click="confirmarReenvio"][data-args*="${sid}"]`); await pp.waitForTimeout(400);
+    ok('pide confirmación antes de reenviar y nombra al destinatario', await pp.isVisible('#ovReenviar') && (await pp.textContent('#reenvioCorreo')) === DEST && gs.enviados.length === antesRe);
+    await pp.click('#ovReenviar .btn-pri'); await pp.waitForTimeout(3500);
+    await pp.evaluate(() => cerrar('ovAviso'));
+    ok('al confirmar se envía de nuevo el correo con el certificado', gs.enviados.length === antesRe + 1 && /Carla TEST Tres/.test(gs.enviados[gs.enviados.length - 1].body) && gs.enviados[gs.enviados.length - 1].attachments.length === 1);
+    ok('queda «enviado», sin paquete temporal y con el reenvío en la auditoría', (await db.admin('select correo_estado, correo_paquete from public.solicitudes where id = $1', [sid])).rows.every(r => r.correo_estado === 'enviado' && r.correo_paquete === null)
+      && (await db.admin("select count(*)::int n from public.auditoria where accion = 'habilitar_reenvio'")).rows[0].n === 1);
     await pp.evaluate(() => cerrar('ovAviso')); await pp.waitForTimeout(300);
     await pp.evaluate(() => { window.print = () => { window.__impreso = (window.__impreso || 0) + 1; }; }); await pp.click('#tbodyAdmin tr:has-text("Ana TEST EDITADA") button[title^="Imprimir"]'); await pp.waitForTimeout(400);
     ok('reimprimir una ficha cifrada arma la hoja con los datos descifrados', (await pp.evaluate(() => window.__impreso)) === 1 && (await pp.evaluate(() => document.getElementById('printArea').innerText)).includes('Ana TEST EDITADA'));

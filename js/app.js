@@ -1406,7 +1406,7 @@ const ERRORES_CORREO = {
 
 // Genera un certificado PDF por estudiante y envía UN solo correo con todos. Las matrículas ya están guardadas:
 // si algo falla aquí NO se pierde nada y se puede reintentar sin duplicar (la solicitud lleva su identificador).
-async function enviarCorreoSolicitud(solicitudId, fichas, token, cifrada){
+async function enviarCorreoSolicitud(solicitudId, fichas, token, cifrada, reenvio){
   const correo = fichas[0].apoderado.correo;
   const n = fichas.length;
   if (!correo) return { estado: "sin_correo", msg: "El apoderado no registró correo, por lo que no se envió comprobante por email." };
@@ -1435,7 +1435,7 @@ async function enviarCorreoSolicitud(solicitudId, fichas, token, cifrada){
   }
   // 3) envío (el script comprueba la sesión, las matrículas guardadas y los límites)
   try{
-    const resp = await fetch(APPS_SCRIPT_URL, { method: "POST", body: JSON.stringify({ token, solicitudId, certificados }) });
+    const resp = await fetch(APPS_SCRIPT_URL, { method: "POST", body: JSON.stringify(reenvio ? { token, solicitudId, certificados, reenvio: true } : { token, solicitudId, certificados }) });
     const data = await resp.json();
     if (data.ok){
       return { estado: "enviado", msg: data.ya_enviado
@@ -1904,6 +1904,8 @@ function celdaSolicitud(r){
     td.append(el("br"), el("span", { class: "estado " + est[0], title: est[2], texto: est[1] }));
     if (r._correo === "pendiente" || r._correo === "error"){
       td.append(el("button", { class: "btn-mail", type: "button", title: "Reenviar el correo con los certificados de la solicitud", texto: "✉️", datos: { click: "reenviarCorreo", args: JSON.stringify([r._solicitud]) } }));
+    } else if (r._correo === "enviado"){
+      td.append(el("button", { class: "btn-mail", type: "button", title: "Volver a enviar el correo con los certificados al apoderado", texto: "✉️ Reenviar", datos: { click: "confirmarReenvio", args: JSON.stringify([r._solicitud]) } }));
     }
   }
   return td;
@@ -1916,6 +1918,33 @@ async function reenviarCorreo(solicitudId){
   aviso("Reenviando correo", "Generando los certificados y enviando…");
   const resultado = await enviarCorreoSolicitud(solicitudId, fichas, tokenAdmin, hermanos.some(r => r._cifrada));
   aviso("Reenvío de correo", resultado.msg);
+  cargarAdmin();
+}
+
+// Volver a enviar un correo que ya figura «Enviado» (el apoderado no lo recibió, se corrigió su correo, etc.)
+let reenvioPendiente = null;
+function confirmarReenvio(solicitudId){
+  const hermanos = registros.filter(r => r._solicitud === solicitudId).sort((a, b) => (a._orden ?? 0) - (b._orden ?? 0));
+  if (!hermanos.length) return;
+  reenvioPendiente = solicitudId;
+  document.getElementById("reenvioCorreo").textContent = hermanos[0].apoderado.correo || "(sin correo)";
+  document.getElementById("reenvioAlumnos").textContent = hermanos.map(r => r.estudiante.nombre || "").filter(Boolean).join(", ");
+  abrir("ovReenviar");
+}
+async function ejecutarReenvio(){
+  const solicitudId = reenvioPendiente; if (!solicitudId) return;
+  reenvioPendiente = null; cerrar("ovReenviar");
+  const hermanos = registros.filter(r => r._solicitud === solicitudId).sort((a, b) => (a._orden ?? 0) - (b._orden ?? 0));
+  if (!hermanos.length) return;
+  aviso("Reenviando correo", "Generando los certificados y enviando…");
+  try{
+    await rpc("habilitar_reenvio", { p_clave: tokenAdmin, p_solicitud: solicitudId });
+    const fichas = hermanos.map(r => ({ folio: String(r.folio), fechaRegistro: r.fechaRegistro, tipo: r.tipo, estudiante: r.estudiante, apoderado: r.apoderado, suplente: r.suplente }));
+    const resultado = await enviarCorreoSolicitud(solicitudId, fichas, tokenAdmin, hermanos.some(r => r._cifrada), true);
+    aviso("Reenvío de correo", resultado.msg);
+  }catch(err){
+    aviso("No se pudo reenviar", err.message);
+  }
   cargarAdmin();
 }
 
@@ -2349,7 +2378,7 @@ const ACCIONES = {
   toggleSub, validarClave, volverInicio, alternarClave, verPrivacidad,
   // varios estudiantes y correo
   anadirEstudiante, cambiarTipo, pedirQuitarEstudiante, confirmarQuitarEstudiante, confirmarResumen, editarEstudianteResumen,
-  reintentarCorreo, reenviarCorreo,
+  reintentarCorreo, reenviarCorreo, confirmarReenvio, ejecutarReenvio,
   // cifrado de las matrículas
   pedirLlave, desbloquearLlave, bloquearLlaveAhora, abrirConvertir, convertirAntiguas, descargarRespaldoCifrado, copiarTabla,
   // botones de las filas del panel

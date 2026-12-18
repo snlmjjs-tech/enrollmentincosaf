@@ -60,12 +60,13 @@ function doPost(e) {
     if (!v.ok) return json_({ ok: false, error: v.error });
 
     // 2) Idempotencia local: si este script ya envió esta solicitud, no se repite
-    if (yaEnviada_(d.solicitudId)) return json_({ ok: true, ya_enviado: true });
+    // (si el panel de encargados pide un REENVÍO, la decisión la toma Supabase: solo lo permite si el encargado lo habilitó)
+    if (d.reenvio !== true && yaEnviada_(d.solicitudId)) return json_({ ok: true, ya_enviado: true });
 
     var lock = LockService.getScriptLock();
     lock.waitLock(ESPERA_BLOQUEO_MS);
     try {
-      if (yaEnviada_(d.solicitudId)) return json_({ ok: true, ya_enviado: true });
+      if (d.reenvio !== true && yaEnviada_(d.solicitudId)) return json_({ ok: true, ya_enviado: true });
       var estado = estadoDelDia_();
       var tope = Math.min(parseInt(propiedad_('LIMITE_DIARIO', '100'), 10) || 100, MAX_LIMITE_DIARIO);
       if (estado.total >= tope) return json_({ ok: false, error: 'limite_diario' });
